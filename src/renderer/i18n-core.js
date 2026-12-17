@@ -163,10 +163,10 @@ const PATTERNS = [
     pt: (m, l) => `${bhTranslate(m[1], l)} O app foi encerrado de fora ${m[2] === '1' ? '1 vez' : `${m[2]} vezes`}`
       + ' (o Windows desligando ou encerrado no Gerenciador de Tarefas), e isso não conta.',
   }],
-  [/^Last read (.+)\.$/, { pt: (m) => `Última leitura ${checkAgo(m[1])}.`, ja: (m) => `最終測定：${m[1]}` }],
+  [/^Last read (.+)\.$/, { pt: (m) => `Última leitura ${checkAgo(m[1])}.`, ja: (m) => `最終測定：${checkAgo(m[1], 'ja')}` }],
   [/^Didn't answer, so it may be asleep\. Last read (.+)\.$/, {
     pt: (m) => `Não respondeu, então pode estar em repouso. Última leitura ${checkAgo(m[1])}.`,
-    ja: (m) => `応答がありません。スリープ中の可能性があります。最終測定：${m[1]}` ,
+    ja: (m) => `応答がありません。スリープ中の可能性があります。最終測定：${checkAgo(m[1], 'ja')}` ,
   }],
   [/^Can't read it: (.+)$/, { pt: (m) => `Não foi possível ler: ${m[1]}` }],
   [/^The check couldn't finish: (.+)$/, { pt: (m, l) => `A verificação não pôde terminar: ${bhTranslate(m[1], l)}` }],
