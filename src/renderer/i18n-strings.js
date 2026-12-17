@@ -282,6 +282,10 @@ const BH_STRINGS = {
     "a couple of times while it scans.": "をスキャン中に数回繰り返してください。",
     "Scan failed:": "スキャンに失敗しました：",
     "Update ready:": "アップデートの準備ができました：",
+    "Reports sent from here without a GitHub account, with the replies to them.": "GitHubアカウントなしでここから送信したレポートと、その返信を表示します。",
+    "You need a free GitHub account. Issues are public, so your user name, device serials and Bluetooth details are left out.": "送信には無料のGitHubアカウントが必要です。Issueは公開されるため、ユーザー名、デバイスのシリアル番号、Bluetooth情報は含まれません。",
+    "You": "あなた",
+    "1. Scan the device": "1. デバイスをスキャン",
   },
 
   ru: {
