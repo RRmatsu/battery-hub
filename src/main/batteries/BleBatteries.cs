@@ -78,13 +78,36 @@ static class Program
         return op.GetResults();
     }
 
-    static int Level(ulong address)
+    // Read every Battery Service. ZMK's split-battery proxy labels its extra level
+    // characteristic with the User Description "Peripheral 0"; the ordinary BAS is
+    // the central half. Keep the labels explicit rather than relying on GATT ordering.
+    static string UserDescription(GattCharacteristic characteristic)
     {
+        var descriptors = Wait(characteristic.GetDescriptorsForUuidAsync(
+            GattDescriptorUuids.CharacteristicUserDescription, BluetoothCacheMode.Uncached), 3000);
+        if (descriptors.Status != GattCommunicationStatus.Success) return "";
+        foreach (var descriptor in descriptors.Descriptors)
+        {
+            using (descriptor)
+            {
+                var value = Wait(descriptor.ReadValueAsync(BluetoothCacheMode.Uncached), 3000);
+                if (value.Status != GattCommunicationStatus.Success || value.Value.Length == 0) continue;
+                byte[] bytes = new byte[value.Value.Length];
+                DataReader.FromBuffer(value.Value).ReadBytes(bytes);
+                return Encoding.UTF8.GetString(bytes).TrimEnd('\0');
+            }
+        }
+        return "";
+    }
+
+    static List<KeyValuePair<string, int>> Levels(ulong address)
+    {
+        var levels = new List<KeyValuePair<string, int>>();
         using (var device = Wait(BluetoothLEDevice.FromBluetoothAddressAsync(address), 3000))
         {
-            if (device == null) return -1;
+            if (device == null) return levels;
             var services = Wait(device.GetGattServicesForUuidAsync(GattServiceUuids.Battery, BluetoothCacheMode.Uncached), 5000);
-            if (services.Status != GattCommunicationStatus.Success) return -1;
+            if (services.Status != GattCommunicationStatus.Success) return levels;
             foreach (var service in services.Services)
             {
                 using (service)
@@ -93,15 +116,21 @@ static class Program
                     if (chars.Status != GattCommunicationStatus.Success) continue;
                     foreach (var c in chars.Characteristics)
                     {
+                        string description = "";
+                        try { description = UserDescription(c); } catch (Exception) { }
+                        string side = description.StartsWith("Peripheral ", StringComparison.OrdinalIgnoreCase) ? "left" : "right";
                         var value = Wait(c.ReadValueAsync(BluetoothCacheMode.Uncached), 3000);
                         if (value.Status != GattCommunicationStatus.Success || value.Value.Length < 1) continue;
                         byte level = DataReader.FromBuffer(value.Value).ReadByte();
-                        if (level <= 100) return level;
+                        if (level > 100) continue;
+                        // Keep one value per side; ignore duplicate service instances.
+                        if (!levels.Exists(x => x.Key == side))
+                            levels.Add(new KeyValuePair<string, int>(side, level));
                     }
                 }
             }
         }
-        return -1;
+        return levels;
     }
 
     // ---- XP-Pen tablets over Bluetooth LE (issue #329) ----
