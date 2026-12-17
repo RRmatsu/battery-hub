@@ -52,7 +52,8 @@ const PATTERNS = [
     es: (m, l) => `hace ${duration(m[1], l)}`,
     zh: (m, l) => `${duration(m[1], l)}前`,
     he: (m, l) => `לפני ${duration(m[1], l)}`,
-    pt: (m, l) => ` ${duration(m[1], l)}前`,
+    pt: (m, l) => `há ${duration(m[1], l)}`,
+    ja: (m, l) => `${duration(m[1], l)}前`,
   }],
   [/^~((?:\d+[dhm] ?)+) left$/, {
     es: (m, l) => `Quedan ~${duration(m[1], l)}`,
@@ -76,19 +77,21 @@ const PATTERNS = [
     he: (m) => `כמו בהגדרות (${m[1]}%)`,
     pt: (m) => `Igual às Configurações (${m[1]}%)`,
   }],
-  [/^Same as Settings \((\d+) days?\)$/, { pt: (m) => `Igual às Configurações (${m[1]} ${m[1] === '1' ? 'dia' : 'dias'})` }],
+  [/^Same as Settings \((\d+) days?\)$/, { pt: (m) => `Igual às Configurações (${m[1]} ${m[1] === '1' ? 'dia' : 'dias'})`, ja: (m) => `設定と同じ（${m[1]}日）` }],
   [/^Charging, (\d+)%$/, { es: (m) => `Cargando, ${m[1]}%`, zh: (m) => `充电中，${m[1]}%`, he: (m) => `בטעינה, ${m[1]}%`, pt: (m) => `Carregando, ${m[1]}%`, ja: (m) => `充電中、${m[1]}%` }],
   [/^(\d+) hidden devices?$/, {
     es: (m) => (m[1] === '1' ? '1 dispositivo oculto' : `${m[1]} dispositivos ocultos`),
     zh: (m) => `${m[1]} 个隐藏的设备`,
     he: (m) => (m[1] === '1' ? 'מכשיר מוסתר אחד' : `${m[1]} מכשירים מוסתרים`),
     pt: (m) => (m[1] === '1' ? '1 dispositivo oculto' : `${m[1]} dispositivos ocultos`),
+    ja: (m) => `非表示のデバイス ${m[1]} 台`,
   }],
   [/^(.*) · (\d+) channels?$/, {
     es: (m) => `${m[1]} · ${m[2]} ${m[2] === '1' ? 'canal' : 'canales'}`,
     zh: (m) => `${m[1]} · ${m[2]} 个通道`,
     he: (m) => `${m[1]} · ${m[2] === '1' ? 'ערוץ אחד' : `${m[2]} ערוצים`}`,
     pt: (m) => `${m[1]} · ${m[2]} ${m[2] === '1' ? 'canal' : 'canais'}`,
+    ja: (m) => `${m[1]} · ${m[2]} チャンネル`,
   }],
   [/^Version (\S+)$/, { es: (m) => `Versión ${m[1]}`, zh: (m) => `版本 ${m[1]}`, he: (m) => `גרסה ${m[1]}`, pt: (m) => `Versão ${m[1]}`, ja: (m) => `バージョン ${m[1]}` }],
   [/^Update available: (v\S+)$/, {
@@ -122,6 +125,7 @@ const PATTERNS = [
     zh: (m) => `${m[1]} 正在充电（${m[2]}%）。`,
     he: (m) => `${m[1]} בטעינה (${m[2]}%).`,
     pt: (m) => `Carregando: ${m[1]} (${m[2]}%).`,
+    ja: (m) => `${m[1]}を充電中です（${m[2]}%）。`,
   }],
   [/^(.+) is charged \((\d+)%\)\.$/, {
     es: (m) => `${m[1]} está cargado (${m[2]}%).`,
@@ -153,9 +157,10 @@ const PATTERNS = [
     pt: (m, l) => `${bhTranslate(m[1], l)} O app foi encerrado de fora ${m[2] === '1' ? '1 vez' : `${m[2]} vezes`}`
       + ' (o Windows desligando ou encerrado no Gerenciador de Tarefas), e isso não conta.',
   }],
-  [/^Last read (.+)\.$/, { pt: (m) => `Última leitura ${checkAgo(m[1])}.` }],
+  [/^Last read (.+)\.$/, { pt: (m) => `Última leitura ${checkAgo(m[1])}.`, ja: (m) => `最終測定：${m[1]}` }],
   [/^Didn't answer, so it may be asleep\. Last read (.+)\.$/, {
     pt: (m) => `Não respondeu, então pode estar em repouso. Última leitura ${checkAgo(m[1])}.`,
+    ja: (m) => `応答がありません。スリープ中の可能性があります。最終測定：${m[1]}` ,
   }],
   [/^Can't read it: (.+)$/, { pt: (m) => `Não foi possível ler: ${m[1]}` }],
   [/^The check couldn't finish: (.+)$/, { pt: (m, l) => `A verificação não pôde terminar: ${bhTranslate(m[1], l)}` }],
