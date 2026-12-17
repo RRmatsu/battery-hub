@@ -7,15 +7,10 @@ const BH_LANGS = ['en', 'es', 'zh', 'he', 'pt', 'ru', 'ja'];
 
 // 'system' or a missing setting follows the Windows display language.
 function resolveLanguage(setting, locale) {
-  if (BH_LANGS.includes(setting)) return setting;
-  const l = String(locale || '').toLowerCase();
-  if (l.startsWith('ja')) return 'ja';
-  if (l.startsWith('es')) return 'es';
-  if (l.startsWith('ru')) return 'ru';
-  if (l.startsWith('zh')) return 'zh';
-  if (l.startsWith('he') || l.startsWith('iw')) return 'he';
-  if (/^pt(?:[-_]|$)/.test(l)) return 'pt'; // pt-BR, and pt-PT too: better than English
-  return 'en';
+  // This fork offers only English and Japanese. System follows Windows when it is Japanese;
+  // every other Windows language falls back to English.
+  if (setting === 'ja' || setting === 'en') return setting;
+  return String(locale || '').toLowerCase().startsWith('ja') ? 'ja' : 'en';
 }
 
 // "1d 16h", "40s", "~7h": the short durations the app writes.
