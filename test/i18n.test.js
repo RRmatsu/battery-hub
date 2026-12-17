@@ -200,3 +200,17 @@ test('Japanese translates diagnostics and scan messages with changing values', (
   assert.notEqual(ja('The scan takes 45 seconds. While it runs, turn the device off and on once or twice, because many devices only report their battery at power on. If the device has its own app, keep it open.'),
     'The scan takes 45 seconds. While it runs, turn the device off and on once or twice, because many devices only report their battery at power on. If the device has its own app, keep it open.');
 });
+
+
+test('Japanese translates notifications and direct-report messages', () => {
+  const ja = (text) => bhTranslate(text, 'ja');
+  assert.equal(ja('Low battery'), 'バッテリー残量低下');
+  assert.equal(ja('Fully charged'), '充電完了');
+  assert.equal(ja('Old reading'), '古い測定値');
+  assert.equal(ja('Sent as report #12. Replies show up in Settings → Help → Your reports, and you\'ll get a notification.'),
+    'レポート #12 を送信しました。返信は「設定」→「ヘルプ」→「送信したレポート」に表示され、通知も届きます。');
+  assert.equal(ja('Sent as report #12. The device will be added to the list.'),
+    'レポート #12 を送信しました。このデバイスは対応一覧に追加されます。');
+  assert.equal(ja("It couldn't be sent: offline"), '送信できませんでした：offline');
+  assert.equal(ja("Your reports couldn't be loaded: offline"), 'レポートを読み込めませんでした：offline');
+});
