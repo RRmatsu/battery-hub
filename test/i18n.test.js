@@ -116,9 +116,12 @@ test('es, zh and he cover the same patterns', () => {
 
 test('the settings list offers only System, English and Japanese', () => {
   const html = fs.readFileSync(path.join(__dirname, '../src/renderer/index.html'), 'utf8');
-  const select = html.match(/<select[^>]*data-setting="language"[^>]*>([\\s\\S]*?)<\\/select>/);
-  assert.ok(select, 'the language selector is in index.html');
-  const values = [...select[1].matchAll(/<option value="([^"]+)"/g)].map((m) => m[1]);
+  const start = html.indexOf('data-setting="language"');
+  assert.notEqual(start, -1, 'the language selector is in index.html');
+  const end = html.indexOf('</select>', start);
+  assert.notEqual(end, -1, 'the language selector is closed');
+  const selector = html.slice(start, end);
+  const values = [...selector.matchAll(/<option value="([^"]+)"/g)].map((m) => m[1]);
   assert.deepEqual(values, ['system', 'en', 'ja']);
 });
 
