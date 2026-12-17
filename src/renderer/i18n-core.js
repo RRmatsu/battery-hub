@@ -101,12 +101,14 @@ const PATTERNS = [
     zh: (m) => `有可用更新：${m[1]}`,
     he: (m) => `עדכון זמין: ${m[1]}`,
     pt: (m) => `Atualização disponível: ${m[1]}`,
+    ja: (m) => `アップデートがあります：${m[1]}`,
   }],
   [/^Update ready: (v\S+)$/, {
     es: (m) => `Actualización lista: ${m[1]}`,
     zh: (m) => `更新已就绪：${m[1]}`,
     he: (m) => `העדכון מוכן: ${m[1]}`,
     pt: (m) => `Atualização pronta: ${m[1]}`,
+    ja: (m) => `アップデートの準備ができました：${m[1]}`,
   }],
   [/^Set up (.+)$/, { es: (m) => `Configurar ${m[1]}`, zh: (m) => `设置 ${m[1]}`, he: (m) => `הגדרת ${m[1]}`, pt: (m) => `Configurar ${m[1]}`, ja: (m) => `${m[1]}をセットアップ` }],
   [/^(.+): open details$/, {
@@ -162,14 +164,15 @@ const PATTERNS = [
   [/^(.+?) The app was ended from outside (\d+) times? \(Windows shutting down, or ended in Task Manager\), which isn't counted\.$/, {
     pt: (m, l) => `${bhTranslate(m[1], l)} O app foi encerrado de fora ${m[2] === '1' ? '1 vez' : `${m[2]} vezes`}`
       + ' (o Windows desligando ou encerrado no Gerenciador de Tarefas), e isso não conta.',
+    ja: (m) => `${bhTranslate(m[1], 'ja')} アプリは外部から${m[2]}回終了されました（Windowsのシャットダウン、またはタスクマネージャーからの終了）。この回数はクラッシュに含まれません。`,
   }],
   [/^Last read (.+)\.$/, { pt: (m) => `Última leitura ${checkAgo(m[1])}.`, ja: (m) => `最終測定：${checkAgo(m[1], 'ja')}` }],
   [/^Didn't answer, so it may be asleep\. Last read (.+)\.$/, {
     pt: (m) => `Não respondeu, então pode estar em repouso. Última leitura ${checkAgo(m[1])}.`,
     ja: (m) => `応答がありません。スリープ中の可能性があります。最終測定：${checkAgo(m[1], 'ja')}` ,
   }],
-  [/^Can't read it: (.+)$/, { pt: (m) => `Não foi possível ler: ${m[1]}` }],
-  [/^The check couldn't finish: (.+)$/, { pt: (m, l) => `A verificação não pôde terminar: ${bhTranslate(m[1], l)}` }],
+  [/^Can't read it: (.+)$/, { pt: (m) => `Não foi possível ler: ${m[1]}`, ja: (m) => `読み取れません：${m[1]}` }],
+  [/^The check couldn't finish: (.+)$/, { pt: (m, l) => `A verificação não pôde terminar: ${bhTranslate(m[1], l)}`, ja: (m, l) => `診断を完了できませんでした：${bhTranslate(m[1], l)}` }],
   [/^(Opens GitHub with the report filled in|Your browser opened with the report filled in)\. Nothing is posted until you submit it there\. You need a free GitHub account\. Issues are public, so your user name, device serials and Bluetooth details are left out\.( This report is too long for a link, so the full version is also copied for you to paste in\.)?$/, {
     pt: (m) => (m[1].startsWith('Opens') ? 'Abre o GitHub com o relatório preenchido.' : 'O navegador abriu com o relatório preenchido.')
       + ' Nada é publicado até você enviá-lo lá. Você precisa de uma conta gratuita no GitHub.'
