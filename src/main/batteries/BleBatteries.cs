@@ -88,14 +88,11 @@ static class Program
         if (descriptors.Status != GattCommunicationStatus.Success) return "";
         foreach (var descriptor in descriptors.Descriptors)
         {
-            using (descriptor)
-            {
-                var value = Wait(descriptor.ReadValueAsync(BluetoothCacheMode.Uncached), 3000);
-                if (value.Status != GattCommunicationStatus.Success || value.Value.Length == 0) continue;
-                byte[] bytes = new byte[value.Value.Length];
-                DataReader.FromBuffer(value.Value).ReadBytes(bytes);
-                return Encoding.UTF8.GetString(bytes).TrimEnd('\0');
-            }
+            var value = Wait(descriptor.ReadValueAsync(BluetoothCacheMode.Uncached), 3000);
+            if (value.Status != GattCommunicationStatus.Success || value.Value.Length == 0) continue;
+            byte[] bytes = new byte[value.Value.Length];
+            DataReader.FromBuffer(value.Value).ReadBytes(bytes);
+            return Encoding.UTF8.GetString(bytes).TrimEnd('\0');
         }
         return "";
     }
