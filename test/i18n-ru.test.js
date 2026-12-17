@@ -48,7 +48,7 @@ test('Russian translates calibration, help and device-confirmation screens', () 
     'The part that talks to your devices didn\'t start.',
   ];
   for (const english of examples) assert.notEqual(tr(english), english, english);
-  assert.equal(resolveLanguage('system', 'ru-RU'), 'ru');
+  assert.equal(resolveLanguage('system', 'ru-RU'), 'en', 'unsupported Windows languages fall back to English');
 });
 
 test('Russian translates dynamic diagnostics and makes plurals correctly', () => {

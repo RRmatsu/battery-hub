@@ -5,25 +5,16 @@ const path = require('node:path');
 const { BH_STRINGS } = require('../src/renderer/i18n-strings');
 const { BH_LANGS, PATTERNS, UNITS, bhTranslate, resolveLanguage } = require('../src/renderer/i18n-core');
 
-test('the language follows Windows unless one is chosen', () => {
-  assert.equal(resolveLanguage('system', 'es-MX'), 'es');
-  assert.equal(resolveLanguage('system', 'zh-TW'), 'zh');
-  assert.equal(resolveLanguage('system', 'he'), 'he');
-  assert.equal(resolveLanguage('system', 'ru-RU'), 'ru');
-  assert.equal(resolveLanguage('ru', 'en-US'), 'ru');
+test('only English and Japanese are selectable and follow Windows when set to System', () => {
+  assert.equal(resolveLanguage('system', 'ja-JP'), 'ja');
+  assert.equal(resolveLanguage('system', 'ja'), 'ja');
+  assert.equal(resolveLanguage('system', 'en-US'), 'en');
+  assert.equal(resolveLanguage('system', 'es-MX'), 'en');
+  assert.equal(resolveLanguage('system', 'zh-TW'), 'en');
   assert.equal(resolveLanguage('system', 'fr-FR'), 'en');
-  assert.equal(resolveLanguage(undefined, 'he-IL'), 'he');
-  assert.equal(resolveLanguage('es', 'he-IL'), 'es');
-});
-
-test('Portuguese is chosen for pt-BR, pt-PT and plain pt', () => {
-  assert.equal(resolveLanguage('system', 'pt-BR'), 'pt');
-  assert.equal(resolveLanguage('system', 'pt-PT'), 'pt');
-  assert.equal(resolveLanguage('system', 'pt'), 'pt');
-  assert.equal(resolveLanguage(undefined, 'pt-BR'), 'pt');
-  assert.equal(resolveLanguage('pt', 'he-IL'), 'pt');
-  assert.equal(resolveLanguage('es', 'pt-BR'), 'es');
-  assert.equal(resolveLanguage('system', 'ps-AF'), 'en', 'only pt itself, not any language starting with p');
+  assert.equal(resolveLanguage(undefined, 'ja-JP'), 'ja');
+  assert.equal(resolveLanguage('ja', 'en-US'), 'ja');
+  assert.equal(resolveLanguage('en', 'ja-JP'), 'en');
 });
 
 test('exact text and text with numbers or names are translated, the rest stays English', () => {
@@ -101,6 +92,8 @@ test('every language has the same keys', () => {
   for (const key of Object.keys(BH_STRINGS.es)) assert.ok(Object.hasOwn(BH_STRINGS.ru, key), `Missing Russian key: ${key}`);
   const missing = Object.keys(BH_STRINGS.es).filter((k) => !(k in BH_STRINGS.pt));
   assert.deepEqual(missing, [], 'Portuguese has every text the others have (it may also have more: the Help panel)');
+  const missingJapanese = Object.keys(BH_STRINGS.pt).filter((k) => !(k in BH_STRINGS.ja));
+  assert.deepEqual(missingJapanese, [], 'Japanese has every Portuguese UI string');
 });
 
 test('every language but English has a table and duration units; every pattern has Portuguese', () => {
@@ -109,7 +102,10 @@ test('every language but English has a table and duration units; every pattern h
     assert.ok(UNITS[lang], `${lang} has duration units`);
     for (const unit of ['d', 'h', 'm', 's']) assert.ok(UNITS[lang][unit], `${lang} has a unit for ${unit}`);
   }
-  for (const [re, forms] of PATTERNS) assert.equal(typeof forms.pt, 'function', `pt has a form of ${re}`);
+  for (const [re, forms] of PATTERNS) {
+    assert.equal(typeof forms.pt, 'function', `pt has a form of ${re}`);
+    assert.equal(typeof forms.ja, 'function', `ja has a form of ${re}`);
+  }
 });
 
 test('es, zh and he cover the same patterns', () => {
@@ -118,14 +114,15 @@ test('es, zh and he cover the same patterns', () => {
   assert.equal(covered('es'), covered('he'));
 });
 
-test('every language in the settings list is one the app knows', () => {
+test('the settings list offers only System, English and Japanese', () => {
   const html = fs.readFileSync(path.join(__dirname, '../src/renderer/index.html'), 'utf8');
-  const select = html.match(/<select[^>]*data-setting="language"[^>]*>([\s\S]*?)<\/select>/);
-  assert.ok(select, 'the language selector is in index.html');
-  const values = [...select[1].matchAll(/<option value="([^"]+)"/g)].map((m) => m[1]);
-  assert.ok(values.includes('pt'), 'Portuguese can be chosen');
-  for (const v of values) assert.ok(v === 'system' || BH_LANGS.includes(v), `${v} is a known language`);
-  for (const l of BH_LANGS) assert.ok(values.includes(l), `${l} can be chosen`);
+  const start = html.indexOf('data-setting="language"');
+  assert.notEqual(start, -1, 'the language selector is in index.html');
+  const end = html.indexOf('</select>', start);
+  assert.notEqual(end, -1, 'the language selector is closed');
+  const selector = html.slice(start, end);
+  const values = [...selector.matchAll(/<option value="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(values, ['system', 'en', 'ja']);
 });
 
 test('Russian calibration, support and compact labels', () => {
@@ -145,4 +142,72 @@ test('Russian calibration, support and compact labels', () => {
   assert.equal(bhTranslate('Add', 'ru'), 'Добавить');
   assert.equal(bhTranslate('  The scan takes 30 seconds. While it runs, turn the device off and on once or twice, because\n    many devices only report their battery at power on. If the device has its own app, keep it open.  ', 'ru'),
     '  Сканирование длится 30 секунд. За это время выключите и снова включите устройство один или два раза: некоторые устройства передают заряд только при включении. Если у устройства есть своя программа, не закрывайте её.  ');
+});
+
+
+test('Japanese is selected from Windows and can be chosen explicitly', () => {
+  assert.equal(resolveLanguage('system', 'ja-JP'), 'ja');
+  assert.equal(resolveLanguage('system', 'ja'), 'ja');
+  assert.equal(resolveLanguage('ja', 'en-US'), 'ja');
+  assert.ok(BH_LANGS.includes('ja'));
+  assert.deepEqual(UNITS.ja, { d: '日', h: '時間', m: '分', s: '秒' });
+});
+
+test('Japanese translates the main screens, scan flow and dynamic labels', () => {
+  const ja = (text) => bhTranslate(text, 'ja');
+  for (const english of [
+    'Devices', 'Add device', 'Settings', 'Refresh', 'Rescan', 'Appearance',
+    'Notifications', 'System tray', 'Startup and monitoring', 'Help', 'About',
+    'Choose an icon', 'Notification test (this PC only)', 'Still not working?',
+    'Send without a GitHub account', 'Send support request', 'New reply to your report',
+    'Low battery alerts are off in Settings', 'The replies couldn\'t be loaded right now.',
+    'No replies yet. You will get a notification when there is one.',
+  ]) assert.notEqual(ja(english), english, english);
+
+  assert.equal(ja('Updated 40s ago'), '40秒前に更新');
+  assert.equal(ja('~1d 16h left'), '残り約1日 16時間');
+  assert.equal(ja('Set up AULA F87 Pro'), 'AULA F87 Proをセットアップ');
+  assert.equal(ja('AULA F87 Pro: open details'), 'AULA F87 Pro：詳細を開く');
+  assert.equal(ja('Same as Settings (20%)'), '設定と同じ（20%）');
+  assert.equal(ja('Update available: v2.1.1'), 'アップデートがあります：v2.1.1');
+  assert.equal(ja('Update ready: v2.1.1'), 'アップデートの準備ができました：v2.1.1');
+  assert.equal(ja('MX Master 4 is at 15%. Time to charge.'), 'MX Master 4のバッテリー残量は15%です。充電してください。');
+  assert.equal(ja('MX Master 4 is charging (15%).'), 'MX Master 4を充電中です（15%）。');
+  assert.equal(ja('MX Master 4 is charged (100%).'), 'MX Master 4の充電が完了しました（100%）。');
+  assert.equal(ja('MX Master 4: last reading 3 days ago. Connect it in a way Battery Hub can read, like Bluetooth, to update it.'),
+    'MX Master 4：最終測定から3日経過しています。Bluetoothなど、Battery Hubが読み取れる方法で接続して更新してください。');
+});
+
+test('Japanese translates diagnostics and scan messages with changing values', () => {
+  const ja = (text) => bhTranslate(text, 'ja');
+  assert.equal(ja('All 312 files match what was shipped.'), 'すべての312個のファイルが配布時の内容と一致しています。');
+  assert.equal(ja('3 of 312 files are missing or changed.'), '312個中3個のファイルが見つからないか、変更されています。');
+  assert.equal(ja('Working: found 4 devices in 5 ms.'), '5ミリ秒でデバイスを4台検出しました。');
+  assert.equal(ja('Working: Windows has a battery reading for 1 device.'), 'Windowsから1台のデバイスのバッテリー残量を取得できています。');
+  assert.equal(ja('Last read just now.'), '最終測定：たった今');
+  assert.equal(ja('Last read 5 min ago.'), '最終測定：5分前');
+  assert.equal(ja('Last read 3 h ago.'), '最終測定：3時間前');
+  assert.equal(ja('Last read 4 days ago.'), '最終測定：4日前');
+  assert.equal(ja("Didn't answer, so it may be asleep. Last read 5 min ago."),
+    '応答がありません。スリープ中の可能性があります。最終測定：5分前');
+  assert.equal(ja('Scan failed: device not connected'), 'スキャンに失敗しました：device not connected');
+  assert.equal(ja('Channel 0xff00, input report 85, seen 3 times'), 'チャンネル 0xff00、入力レポート 85（検出回数：3回）');
+  assert.equal(ja('Battery from 80% to 40%, between 35% and 90%. Use the arrow keys to read each point.'),
+    'バッテリー残量は80%から40%へ変化しました。範囲は35%～90%です。矢印キーで各測定点を確認できます。');
+  assert.notEqual(ja('The scan takes 45 seconds. While it runs, turn the device off and on once or twice, because many devices only report their battery at power on. If the device has its own app, keep it open.'),
+    'The scan takes 45 seconds. While it runs, turn the device off and on once or twice, because many devices only report their battery at power on. If the device has its own app, keep it open.');
+});
+
+
+test('Japanese translates notifications and direct-report messages', () => {
+  const ja = (text) => bhTranslate(text, 'ja');
+  assert.equal(ja('Low battery'), 'バッテリー残量低下');
+  assert.equal(ja('Fully charged'), '充電完了');
+  assert.equal(ja('Old reading'), '古い測定値');
+  assert.equal(ja('Sent as report #12. Replies show up in Settings → Help → Your reports, and you\'ll get a notification.'),
+    'レポート #12 を送信しました。返信は「設定」→「ヘルプ」→「送信したレポート」に表示され、通知も届きます。');
+  assert.equal(ja('Sent as report #12. The device will be added to the list.'),
+    'レポート #12 を送信しました。このデバイスは対応一覧に追加されます。');
+  assert.equal(ja("It couldn't be sent: offline"), '送信できませんでした：offline');
+  assert.equal(ja("Your reports couldn't be loaded: offline"), 'レポートを読み込めませんでした：offline');
 });

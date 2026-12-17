@@ -1,5 +1,5 @@
-// Every piece of text the app writes on screen must have a Portuguese translation, so a new screen
-// or a new sentence can't ship half in English. The scan reads the renderer's source:
+// Every piece of text the app writes on screen must have Portuguese and Japanese translations,
+// so a new screen or a new sentence can't ship half in English. The scan reads the renderer's source:
 //   - text between tags and title/placeholder/aria-label in index.html and flyout.html
 //   - every string literal in the window scripts that looks like a sentence or a label
 //   - the text inside HTML that app.js and the other scripts build with template literals
@@ -22,7 +22,7 @@ const HOLE = '\u0001'; // stands where a template puts a value
 const read = (f) => fs.readFileSync(path.join(RENDERER, f), 'utf8');
 const withoutComments = (src) => src.replace(/\/\*[\s\S]*?\*\//g, '').split('\n').filter((l) => !/^\s*\/\//.test(l)).join('\n');
 const squash = (t) => t.replace(/\s+/g, ' ').trim();
-const translated = (t) => bhTranslate(t, 'pt') !== t || squash(t) in BH_STRINGS.pt;
+const translated = (t, lang) => bhTranslate(t, lang) !== t || squash(t) in BH_STRINGS[lang];
 
 function literals(src) {
   const re = /'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)"|`((?:[^`\\]|\\.)*)`/g;
@@ -45,11 +45,13 @@ function htmlTexts(html) {
 }
 
 function assertCovered(where, texts) {
-  const missing = [...new Set(texts)].filter((t) => !translated(t));
-  assert.deepEqual(missing, [], `${where}: these have no Portuguese translation`);
+  for (const lang of ['pt', 'ja']) {
+    const missing = [...new Set(texts)].filter((t) => !translated(t, lang));
+    assert.deepEqual(missing, [], `${where}: these have no ${lang} translation`);
+  }
 }
 
-test('the pages have no text without a Portuguese translation', () => {
+test('the pages have no untranslated text in Portuguese or Japanese', () => {
   for (const f of PAGES) {
     const texts = htmlTexts(read(f));
     assert.ok(texts.length > 1, `${f}: texts were found`);
@@ -57,7 +59,7 @@ test('the pages have no text without a Portuguese translation', () => {
   }
 });
 
-test('the labels and sentences in the window scripts have a Portuguese translation', () => {
+test('the labels and sentences in the window scripts are translated in Portuguese and Japanese', () => {
   for (const f of SCRIPTS) {
     const texts = literals(withoutComments(read(f)))
       .filter(({ text }) => !text.includes('${') && !text.includes('<'))
@@ -67,7 +69,7 @@ test('the labels and sentences in the window scripts have a Portuguese translati
   }
 });
 
-test('the HTML the scripts build has a Portuguese translation for each of its texts', () => {
+test('the HTML the scripts build is translated in Portuguese and Japanese', () => {
   let seen = 0;
   for (const f of SCRIPTS) {
     const parts = literals(withoutComments(read(f)))
@@ -80,7 +82,7 @@ test('the HTML the scripts build has a Portuguese translation for each of its te
   assert.ok(seen > 10, 'the built HTML was read');
 });
 
-test('the texts with numbers or reasons in the scan and setup screens are in Portuguese', () => {
+test('the scan and setup messages with changing values are translated in Portuguese and Japanese', () => {
   const examples = [
     'Set up AULA F87 Pro',
     'The scan takes 30 seconds. While it runs, turn the device off and on once or twice, because\n        many devices only report their battery at power on. If the device has its own app, keep it open.',

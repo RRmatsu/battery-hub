@@ -1,14 +1,14 @@
 name: CI
 
-# Run the unit tests on every push and pull request, so regressions in the
-# battery-estimate maths and the HID driver parsing get caught before they land.
+# Run the unit tests on pushes to main and the localization branch, and on pull requests.
 # The tests are dependency-free (node:test) and touch no native modules, so we can
 # skip install scripts here and avoid downloading Electron.
 
 on:
   push:
-    branches: [main]
+    branches: [main, japanese-localization]
   pull_request:
+  workflow_dispatch:
 
 jobs:
   test:

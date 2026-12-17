@@ -32,7 +32,7 @@
     "publish": [
       {
         "provider": "github",
-        "owner": "battery-hub",
+        "owner": "RRmatsu",
         "repo": "battery-hub"
       }
     ],
@@ -47,14 +47,7 @@
     "afterPack": "scripts/after-pack.js",
     "electronLanguages": [
       "en-US",
-      "es",
-      "es-419",
-      "zh-CN",
-      "zh-TW",
-      "he",
-      "pt-BR",
-      "pt-PT",
-      "ru"
+      "ja"
     ],
     "win": {
       "target": "nsis",
