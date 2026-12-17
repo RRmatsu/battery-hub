@@ -116,6 +116,7 @@ const PATTERNS = [
     zh: (m) => `${m[1]}：打开详情`,
     he: (m) => `${m[1]}: פתיחת פרטים`,
     pt: (m) => `${m[1]}: abrir detalhes`,
+    ja: (m) => `${m[1]}：詳細を開く`,
   }],
   // notifications (Portuguese words them so the device's gender never matters)
   [/^(.+) is at (\d+)%\. Time to charge\.$/, {
