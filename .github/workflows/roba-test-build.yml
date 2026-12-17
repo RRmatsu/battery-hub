@@ -29,13 +29,13 @@ jobs:
         run: npm test
 
       - name: Build Windows installer
-        run: npm run dist
+        run: npm run dist -- --publish never
 
       - name: Verify BLE reader was compiled
         shell: pwsh
         run: |
           if (-not (Test-Path "src/main/ble-batteries.exe")) {
-            Write-Error "BLE reader was not compiled; refusing to publish a test installer."
+            Write-Error "BLE reader was not compiled; refusing to provide a test installer."
           }
           Get-Item "src/main/ble-batteries.exe" | Format-List FullName,Length,LastWriteTime
 
