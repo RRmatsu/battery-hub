@@ -181,7 +181,7 @@ const BH_STRINGS = {
     "N hidden — Show/Hide": "非表示のデバイス：表示／非表示",
     "Scan again": "再スキャン",
     "Scanning…": "スキャン中…",
-    "s remaining": "秒 残り",
+    "s remaining": "秒残り",
     "No signal captured. Make sure the device (or its USB receiver) is connected, then run the scan again — and this time turn the device off and back on a couple of times while it scans.": "信号を取得できませんでした。デバイス（またはUSBレシーバー）が接続されていることを確認して、もう一度スキャンしてください。スキャン中にデバイスの電源を数回入れ直してください。",
     "2. Pick the battery value": "2. バッテリー残量の値を選択",
     "Each row is a message from the device. Click the number that matches its battery level, usually a value from 0 to 100.": "各行はデバイスから送られたデータです。通常は0～100の範囲で、実際のバッテリー残量と一致する数値をクリックしてください。",
@@ -277,6 +277,11 @@ const BH_STRINGS = {
     "USB": "USB",
     "Support request": "サポート依頼",
     "off": "オフ",
+    "No signal captured. Make sure the device (or its USB receiver) is connected, then run the scan again — and this time": "信号を取得できませんでした。デバイス（またはUSBレシーバー）が接続されていることを確認し、もう一度スキャンしてください。その際、",
+    "turn the device off and back on": "デバイスの電源を一度切って再度入れてください",
+    "a couple of times while it scans.": "スキャン中にこれを数回繰り返してください。",
+    "Scan failed:": "スキャンに失敗しました：",
+    "Update ready:": "アップデートの準備ができました：",
   },
 
   ru: {
