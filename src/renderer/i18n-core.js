@@ -183,6 +183,10 @@ const PATTERNS = [
   }],
   // The rest of the Help panel (support.js): reports that were already sent, and errors with a reason.
   [/^Open report #(\d+)$/, { pt: (m) => `Abrir relatório #${m[1]}`, ja: (m) => `レポート #${m[1]} を開く` }],
+  [/^Sent as report #(\d+)\. Replies show up in Settings → Help → Your reports, and you'll get a notification\.$/, { ja: (m) => `レポート #${m[1]} を送信しました。返信は「設定」→「ヘルプ」→「送信したレポート」に表示され、通知も届きます。` }],
+  [/^Sent as report #(\d+)\. The device will be added to the list\.$/, { ja: (m) => `レポート #${m[1]} を送信しました。このデバイスは対応一覧に追加されます。` }],
+  [/^It couldn't be sent: (.+)$/, { ja: (m, l) => `送信できませんでした：${bhTranslate(m[1], l)}` }],
+  [/^Your reports couldn't be loaded: (.+)$/, { ja: (m, l) => `レポートを読み込めませんでした：${bhTranslate(m[1], l)}` }],
   [/^Someone with the same device opened report #(\d+)\. Add yours to it instead of starting a new one\.$/, {
     pt: (m) => `Alguém com o mesmo dispositivo abriu o relatório #${m[1]}. Adicione o seu a ele em vez de começar um novo.`,
     ja: (m) => `同じデバイスについて、すでにレポート #${m[1]} が作成されています。新しいレポートではなく、そちらに情報を追加してください。`,
