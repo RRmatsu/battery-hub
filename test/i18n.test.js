@@ -101,6 +101,8 @@ test('every language has the same keys', () => {
   for (const key of Object.keys(BH_STRINGS.es)) assert.ok(Object.hasOwn(BH_STRINGS.ru, key), `Missing Russian key: ${key}`);
   const missing = Object.keys(BH_STRINGS.es).filter((k) => !(k in BH_STRINGS.pt));
   assert.deepEqual(missing, [], 'Portuguese has every text the others have (it may also have more: the Help panel)');
+  const missingJapanese = Object.keys(BH_STRINGS.pt).filter((k) => !(k in BH_STRINGS.ja));
+  assert.deepEqual(missingJapanese, [], 'Japanese has every Portuguese UI string');
 });
 
 test('every language but English has a table and duration units; every pattern has Portuguese', () => {
@@ -109,7 +111,10 @@ test('every language but English has a table and duration units; every pattern h
     assert.ok(UNITS[lang], `${lang} has duration units`);
     for (const unit of ['d', 'h', 'm', 's']) assert.ok(UNITS[lang][unit], `${lang} has a unit for ${unit}`);
   }
-  for (const [re, forms] of PATTERNS) assert.equal(typeof forms.pt, 'function', `pt has a form of ${re}`);
+  for (const [re, forms] of PATTERNS) {
+    assert.equal(typeof forms.pt, 'function', `pt has a form of ${re}`);
+    assert.equal(typeof forms.ja, 'function', `ja has a form of ${re}`);
+  }
 });
 
 test('es, zh and he cover the same patterns', () => {
