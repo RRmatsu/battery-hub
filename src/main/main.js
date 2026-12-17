@@ -1,6 +1,12 @@
 const { app, BrowserWindow, ipcMain, nativeTheme, Menu, shell, net, Notification, dialog } = require('electron');
 const path = require('path');
 const fs = require('fs');
+
+// Keep the roBa test build isolated from the installed Battery Hub profile.
+// electron-builder's portable launcher sets PORTABLE_EXECUTABLE_DIR.
+if (process.env.PORTABLE_EXECUTABLE_DIR) {
+  app.setPath('userData', path.join(process.env.PORTABLE_EXECUTABLE_DIR, 'BatteryHub-roBa-test-data'));
+}
 const { autoUpdater } = require('electron-updater');
 const msix = require('./msix');
 
