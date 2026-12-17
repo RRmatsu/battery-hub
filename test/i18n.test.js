@@ -5,25 +5,16 @@ const path = require('node:path');
 const { BH_STRINGS } = require('../src/renderer/i18n-strings');
 const { BH_LANGS, PATTERNS, UNITS, bhTranslate, resolveLanguage } = require('../src/renderer/i18n-core');
 
-test('the language follows Windows unless one is chosen', () => {
-  assert.equal(resolveLanguage('system', 'es-MX'), 'es');
-  assert.equal(resolveLanguage('system', 'zh-TW'), 'zh');
-  assert.equal(resolveLanguage('system', 'he'), 'he');
-  assert.equal(resolveLanguage('system', 'ru-RU'), 'ru');
-  assert.equal(resolveLanguage('ru', 'en-US'), 'ru');
+test('only English and Japanese are selectable and follow Windows when set to System', () => {
+  assert.equal(resolveLanguage('system', 'ja-JP'), 'ja');
+  assert.equal(resolveLanguage('system', 'ja'), 'ja');
+  assert.equal(resolveLanguage('system', 'en-US'), 'en');
+  assert.equal(resolveLanguage('system', 'es-MX'), 'en');
+  assert.equal(resolveLanguage('system', 'zh-TW'), 'en');
   assert.equal(resolveLanguage('system', 'fr-FR'), 'en');
-  assert.equal(resolveLanguage(undefined, 'he-IL'), 'he');
-  assert.equal(resolveLanguage('es', 'he-IL'), 'es');
-});
-
-test('Portuguese is chosen for pt-BR, pt-PT and plain pt', () => {
-  assert.equal(resolveLanguage('system', 'pt-BR'), 'pt');
-  assert.equal(resolveLanguage('system', 'pt-PT'), 'pt');
-  assert.equal(resolveLanguage('system', 'pt'), 'pt');
-  assert.equal(resolveLanguage(undefined, 'pt-BR'), 'pt');
-  assert.equal(resolveLanguage('pt', 'he-IL'), 'pt');
-  assert.equal(resolveLanguage('es', 'pt-BR'), 'es');
-  assert.equal(resolveLanguage('system', 'ps-AF'), 'en', 'only pt itself, not any language starting with p');
+  assert.equal(resolveLanguage(undefined, 'ja-JP'), 'ja');
+  assert.equal(resolveLanguage('ja', 'en-US'), 'ja');
+  assert.equal(resolveLanguage('en', 'ja-JP'), 'en');
 });
 
 test('exact text and text with numbers or names are translated, the rest stays English', () => {
@@ -123,14 +114,12 @@ test('es, zh and he cover the same patterns', () => {
   assert.equal(covered('es'), covered('he'));
 });
 
-test('every language in the settings list is one the app knows', () => {
+test('the settings list offers only System, English and Japanese', () => {
   const html = fs.readFileSync(path.join(__dirname, '../src/renderer/index.html'), 'utf8');
-  const select = html.match(/<select[^>]*data-setting="language"[^>]*>([\s\S]*?)<\/select>/);
+  const select = html.match(/<select[^>]*data-setting="language"[^>]*>([\\s\\S]*?)<\\/select>/);
   assert.ok(select, 'the language selector is in index.html');
   const values = [...select[1].matchAll(/<option value="([^"]+)"/g)].map((m) => m[1]);
-  assert.ok(values.includes('pt'), 'Portuguese can be chosen');
-  for (const v of values) assert.ok(v === 'system' || BH_LANGS.includes(v), `${v} is a known language`);
-  for (const l of BH_LANGS) assert.ok(values.includes(l), `${l} can be chosen`);
+  assert.deepEqual(values, ['system', 'en', 'ja']);
 });
 
 test('Russian calibration, support and compact labels', () => {
