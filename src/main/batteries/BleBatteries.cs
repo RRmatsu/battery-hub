@@ -24,6 +24,8 @@ using Windows.Storage.Streams;
 
 static class Program
 {
+    static bool DEBUG = false;
+    static void Log(string message) { if (DEBUG) Console.Error.WriteLine("[roBa BLE] " + message); }
     const uint FILTER_PRESENT = 0x100, FILTER_CLASS = 0x200;
     const string BLUETOOTH_CLASS = "{e0cbf06c-cd8b-4647-bb8a-263b43f0f974}";
 
@@ -100,33 +102,41 @@ static class Program
     static List<KeyValuePair<string, int>> Levels(ulong address)
     {
         var levels = new List<KeyValuePair<string, int>>();
+        Log("BLE address=" + address.ToString("X12"));
         using (var device = Wait(BluetoothLEDevice.FromBluetoothAddressAsync(address), 3000))
         {
-            if (device == null) return levels;
+            if (device == null) { Log("device=null"); return levels; }
             var services = Wait(device.GetGattServicesForUuidAsync(GattServiceUuids.Battery, BluetoothCacheMode.Uncached), 5000);
+            Log("Battery services status=" + services.Status + " count=" + (services.Services == null ? -1 : services.Services.Count));
             if (services.Status != GattCommunicationStatus.Success) return levels;
+            int serviceIndex = 0;
             foreach (var service in services.Services)
             {
                 using (service)
                 {
                     var chars = Wait(service.GetCharacteristicsForUuidAsync(GattCharacteristicUuids.BatteryLevel, BluetoothCacheMode.Uncached), 3000);
-                    if (chars.Status != GattCommunicationStatus.Success) continue;
+                    Log("service[" + serviceIndex + "] characteristics status=" + chars.Status + " count=" + (chars.Characteristics == null ? -1 : chars.Characteristics.Count));
+                    if (chars.Status != GattCommunicationStatus.Success) { serviceIndex++; continue; }
                     foreach (var c in chars.Characteristics)
                     {
                         string description = "";
-                        try { description = UserDescription(c); } catch (Exception) { }
+                        try { description = UserDescription(c); } catch (Exception ex) { Log("User Description read error: " + ex.GetType().Name + ": " + ex.Message); }
                         string side = description.StartsWith("Peripheral ", StringComparison.OrdinalIgnoreCase) ? "left" : "right";
                         var value = Wait(c.ReadValueAsync(BluetoothCacheMode.Uncached), 3000);
+                        string rawLevel = value.Status == GattCommunicationStatus.Success && value.Value.Length > 0 ? DataReader.FromBuffer(value.Value).ReadByte().ToString() : "(unavailable)";
+                        Log("service[" + serviceIndex + "] characteristic=" + c.Uuid + " description=[" + description + "] classified=" + side + " read=" + value.Status + " level=" + rawLevel);
                         if (value.Status != GattCommunicationStatus.Success || value.Value.Length < 1) continue;
-                        byte level = DataReader.FromBuffer(value.Value).ReadByte();
+                        byte level = Convert.ToByte(rawLevel);
                         if (level > 100) continue;
                         // Keep one value per side; ignore duplicate service instances.
                         if (!levels.Exists(x => x.Key == side))
                             levels.Add(new KeyValuePair<string, int>(side, level));
                     }
                 }
+                serviceIndex++;
             }
         }
+        Log("final levels=" + string.Join(",", levels.ConvertAll(x => x.Key + ":" + x.Value)));
         return levels;
     }
 
@@ -360,6 +370,7 @@ static class Program
 
     static int Main(string[] args)
     {
+        DEBUG = Array.IndexOf(args, "--debug") >= 0;
         bool all = Array.IndexOf(args, "--all") >= 0;
         HashSet<string> only = null;
         int onlyAt = Array.IndexOf(args, "--only");
@@ -392,7 +403,7 @@ static class Program
             if (!all && Read(node, BATTERY) != null) continue; // Windows already has it: the other helper lists it
             List<KeyValuePair<string, int>> levels = new List<KeyValuePair<string, int>>();
             try { levels = Levels(Convert.ToUInt64(mac, 16)); }
-            catch (Exception) { }
+            catch (Exception ex) { Log("Levels failed for " + mac + ": " + ex.GetType().Name + ": " + ex.Message); }
             byte[] name = Read(node, NAME);
             string label = name == null ? "Bluetooth device" : Encoding.Unicode.GetString(name).TrimEnd('\0');
             bool split = levels.Exists(x => x.Key == "left");
