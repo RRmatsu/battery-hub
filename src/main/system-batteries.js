@@ -5,6 +5,7 @@
 const { spawn, execFile } = require('child_process');
 const fs = require('fs');
 const path = require('path');
+const os = require('os');
 
 const PROGRAM = path.join(__dirname, 'system-batteries.exe');
 // Bluetooth LE devices whose level Windows doesn't show, read from their Battery Service
@@ -40,8 +41,15 @@ function readBle(only = null) {
   if (bleRun) return bleRun;
   bleRun = new Promise((resolve) => {
     if (process.platform !== 'win32' || !fs.existsSync(BLE_PROGRAM)) { resolve([]); return; }
-    const args = only ? ['--only', only.join(',')] : [];
-    execFile(BLE_PROGRAM, args, { windowsHide: true, timeout: BLE_TIMEOUT_MS, encoding: 'utf8' }, (err, stdout) => {
+    const args = only ? ['--only', only.join(','), '--debug'] : [];
+    execFile(BLE_PROGRAM, args, { windowsHide: true, timeout: BLE_TIMEOUT_MS, encoding: 'utf8' }, (err, stdout, stderr) => {
+      // Keep GATT diagnostics out of stdout: stdout is reserved for the JSON records parsed below.
+      if (stderr && stderr.includes('[roBa BLE]')) {
+        try {
+          fs.appendFileSync(path.join(os.tmpdir(), 'BatteryHub-roBa-ble-debug.log'),
+            new Date().toISOString() + '\n' + stderr + '\n', 'utf8');
+        } catch (_) {}
+      }
       // Each line is the list so far, so a run stopped at the timeout still gives what it read (issue #329).
       const list = lastList(stdout);
       // A device that didn't answer this time (asleep) keeps its last level until it does.
