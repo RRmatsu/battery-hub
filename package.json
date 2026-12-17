@@ -32,7 +32,7 @@
     "publish": [
       {
         "provider": "github",
-        "owner": "battery-hub",
+        "owner": "RRmatsu",
         "repo": "battery-hub"
       }
     ],
