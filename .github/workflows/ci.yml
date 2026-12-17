@@ -1,12 +1,10 @@
 name: CI
 
-# Run the unit tests on pushes to main and the localization branch, and on pull requests.
-# The tests are dependency-free (node:test) and touch no native modules, so we can
-# skip install scripts here and avoid downloading Electron.
+# Run unit tests and build a Windows test installer for the roBa feature branch.
 
 on:
   push:
-    branches: [main, japanese-localization]
+    branches: [main, japanese-localization, feature/roba-split-battery]
   pull_request:
   workflow_dispatch:
 
@@ -28,3 +26,43 @@ jobs:
 
       - name: Run tests
         run: npm test
+
+  windows-test-installer:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run tests
+        run: npm test
+
+      - name: Build Windows installer
+        run: npm run dist
+
+      - name: Verify BLE reader was compiled
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "src/main/ble-batteries.exe")) {
+            Write-Error "BLE reader was not compiled; refusing to provide a test installer."
+          }
+          Get-Item "src/main/ble-batteries.exe" | Format-List FullName,Length,LastWriteTime
+
+      - name: Upload test installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: BatteryHub-roBa-test-installer
+          path: |
+            dist/*.exe
+            dist/*.yml
+            dist/*.blockmap
+          if-no-files-found: error
+          retention-days: 7
