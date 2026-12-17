@@ -552,7 +552,7 @@ const BH_STRINGS = {
     "Choose an icon": "Выберите значок",
     "Notification test (this PC only)": "Проверка уведомлений (только этот компьютер)",
     "Low battery alerts are off in Settings": "Уведомления о низком заряде отключены в настройках",
-    "This device is no longer saved": "Это устройство больше не сохранено",
+    "This device is no longer saved": "このデバイスは保存されていません",
     "Windows has startup turned off for Battery Hub.": "Автозапуск Battery Hub отключён в Windows.",
     "Turn Battery Hub on in Windows Settings > Apps > Startup.": "Включите Battery Hub в Windows: Параметры > Приложения > Автозагрузка.",
     "Open Startup settings": "Открыть параметры автозагрузки",
