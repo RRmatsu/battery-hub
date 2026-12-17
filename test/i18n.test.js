@@ -146,3 +146,57 @@ test('Russian calibration, support and compact labels', () => {
   assert.equal(bhTranslate('  The scan takes 30 seconds. While it runs, turn the device off and on once or twice, because\n    many devices only report their battery at power on. If the device has its own app, keep it open.  ', 'ru'),
     '  Сканирование длится 30 секунд. За это время выключите и снова включите устройство один или два раза: некоторые устройства передают заряд только при включении. Если у устройства есть своя программа, не закрывайте её.  ');
 });
+
+
+test('Japanese is selected from Windows and can be chosen explicitly', () => {
+  assert.equal(resolveLanguage('system', 'ja-JP'), 'ja');
+  assert.equal(resolveLanguage('system', 'ja'), 'ja');
+  assert.equal(resolveLanguage('ja', 'en-US'), 'ja');
+  assert.ok(BH_LANGS.includes('ja'));
+  assert.deepEqual(UNITS.ja, { d: '日', h: '時間', m: '分', s: '秒' });
+});
+
+test('Japanese translates the main screens, scan flow and dynamic labels', () => {
+  const ja = (text) => bhTranslate(text, 'ja');
+  for (const english of [
+    'Devices', 'Add device', 'Settings', 'Refresh', 'Rescan', 'Appearance',
+    'Notifications', 'System tray', 'Startup and monitoring', 'Help', 'About',
+    'Choose an icon', 'Notification test (this PC only)', 'Still not working?',
+    'Send without a GitHub account', 'Send support request', 'New reply to your report',
+    'Low battery alerts are off in Settings', 'The replies couldn\'t be loaded right now.',
+    'No replies yet. You will get a notification when there is one.',
+  ]) assert.notEqual(ja(english), english, english);
+
+  assert.equal(ja('Updated 40s ago'), '40秒前に更新');
+  assert.equal(ja('~1d 16h left'), '残り約1日 16時間');
+  assert.equal(ja('Set up AULA F87 Pro'), 'AULA F87 Proをセットアップ');
+  assert.equal(ja('AULA F87 Pro: open details'), 'AULA F87 Pro：詳細を開く');
+  assert.equal(ja('Same as Settings (20%)'), '設定と同じ（20%）');
+  assert.equal(ja('Update available: v2.1.1'), 'アップデートがあります：v2.1.1');
+  assert.equal(ja('Update ready: v2.1.1'), 'アップデートの準備ができました：v2.1.1');
+  assert.equal(ja('MX Master 4 is at 15%. Time to charge.'), 'MX Master 4のバッテリー残量は15%です。充電してください。');
+  assert.equal(ja('MX Master 4 is charging (15%).'), 'MX Master 4を充電中です（15%）。');
+  assert.equal(ja('MX Master 4 is charged (100%).'), 'MX Master 4の充電が完了しました（100%）。');
+  assert.equal(ja('MX Master 4: last reading 3 days ago. Connect it in a way Battery Hub can read, like Bluetooth, to update it.'),
+    'MX Master 4：最終測定から3日経過しています。Bluetoothなど、Battery Hubが読み取れる方法で接続して更新してください。');
+});
+
+test('Japanese translates diagnostics and scan messages with changing values', () => {
+  const ja = (text) => bhTranslate(text, 'ja');
+  assert.equal(ja('All 312 files match what was shipped.'), 'すべての312個のファイルが配布時の内容と一致しています。');
+  assert.equal(ja('3 of 312 files are missing or changed.'), '312個中3個のファイルが見つからないか、変更されています。');
+  assert.equal(ja('Working: found 4 devices in 5 ms.'), '5ミリ秒でデバイスを4台検出しました。');
+  assert.equal(ja('Working: Windows has a battery reading for 1 device.'), 'Windowsから1台のデバイスのバッテリー残量を取得できています。');
+  assert.equal(ja('Last read just now.'), '最終測定：たった今');
+  assert.equal(ja('Last read 5 min ago.'), '最終測定：5分前');
+  assert.equal(ja('Last read 3 h ago.'), '最終測定：3時間前');
+  assert.equal(ja('Last read 4 days ago.'), '最終測定：4日前');
+  assert.equal(ja("Didn't answer, so it may be asleep. Last read 5 min ago."),
+    '応答がありません。スリープ中の可能性があります。最終測定：5分前');
+  assert.equal(ja('Scan failed: device not connected'), 'スキャンに失敗しました：device not connected');
+  assert.equal(ja('Channel 0xff00, input report 85, seen 3 times'), 'チャンネル 0xff00、入力レポート 85（検出回数：3回）');
+  assert.equal(ja('Battery from 80% to 40%, between 35% and 90%. Use the arrow keys to read each point.'),
+    'バッテリー残量は80%から40%へ変化しました。範囲は35%～90%です。矢印キーで各測定点を確認できます。');
+  assert.notEqual(ja('The scan takes 45 seconds. While it runs, turn the device off and on once or twice, because many devices only report their battery at power on. If the device has its own app, keep it open.'),
+    'The scan takes 45 seconds. While it runs, turn the device off and on once or twice, because many devices only report their battery at power on. If the device has its own app, keep it open.');
+});
