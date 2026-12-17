@@ -51,7 +51,7 @@ function assertCovered(where, texts) {
   }
 }
 
-test('the pages have no text without a Portuguese and Japanese translations', () => {
+test('the pages have no untranslated text in Portuguese or Japanese', () => {
   for (const f of PAGES) {
     const texts = htmlTexts(read(f));
     assert.ok(texts.length > 1, `${f}: texts were found`);
@@ -59,7 +59,7 @@ test('the pages have no text without a Portuguese and Japanese translations', ()
   }
 });
 
-test('the labels and sentences in the window scripts have a Portuguese and Japanese translations', () => {
+test('the labels and sentences in the window scripts are translated in Portuguese and Japanese', () => {
   for (const f of SCRIPTS) {
     const texts = literals(withoutComments(read(f)))
       .filter(({ text }) => !text.includes('${') && !text.includes('<'))
@@ -69,7 +69,7 @@ test('the labels and sentences in the window scripts have a Portuguese and Japan
   }
 });
 
-test('the HTML the scripts build has a Portuguese and Japanese translations for each of its texts', () => {
+test('the HTML the scripts build is translated in Portuguese and Japanese', () => {
   let seen = 0;
   for (const f of SCRIPTS) {
     const parts = literals(withoutComments(read(f)))
@@ -82,7 +82,7 @@ test('the HTML the scripts build has a Portuguese and Japanese translations for 
   assert.ok(seen > 10, 'the built HTML was read');
 });
 
-test('the texts with numbers or reasons in the scan and setup screens are in Portuguese and Japanese', () => {
+test('the scan and setup messages with changing values are translated in Portuguese and Japanese', () => {
   const examples = [
     'Set up AULA F87 Pro',
     'The scan takes 30 seconds. While it runs, turn the device off and on once or twice, because\n        many devices only report their battery at power on. If the device has its own app, keep it open.',
