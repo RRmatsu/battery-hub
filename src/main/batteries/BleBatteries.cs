@@ -393,23 +393,34 @@ static class Program
             uint node;
             if (CM_Locate_DevNodeW(out node, id, 0) != 0) continue;
             if (!all && Read(node, BATTERY) != null) continue; // Windows already has it: the other helper lists it
-            int level;
-            try { level = Level(Convert.ToUInt64(mac, 16)); }
-            catch (Exception) { level = -1; }
-            string charging = "";
-            if (level < 0 && xppen.Contains(mac))
+            List<KeyValuePair<string, int>> levels = new List<KeyValuePair<string, int>>();
+            try { levels = Levels(Convert.ToUInt64(mac, 16)); }
+            catch (Exception) { }
+            byte[] name = Read(node, NAME);
+            string label = name == null ? "Bluetooth device" : Encoding.Unicode.GetString(name).TrimEnd('\0');
+            bool split = levels.Exists(x => x.Key == "left");
+            if (split)
+            {
+                foreach (var item in levels)
+                    found.Add("{\"id\":" + Quote("ble:" + mac + ":" + item.Key) + ",\"name\":" + Quote(label + (item.Key == "left" ? " (L)" : " (R)")) + ",\"kind\":\"bluetooth\",\"capacity\":" + item.Value + ",\"connected\":true}");
+            }
+            else if (levels.Count > 0)
+            {
+                found.Add("{\"id\":" + Quote("ble:" + mac) + ",\"name\":" + Quote(label) + ",\"kind\":\"bluetooth\",\"capacity\":" + levels[0].Value + ",\"connected\":true}");
+            }
+            else if (xppen.Contains(mac))
             {
                 int[] pen = null;
                 try { pen = XpPenLevel(Convert.ToUInt64(mac, 16)); }
                 catch (Exception) { }
-                if (pen != null) { level = pen[0]; charging = ",\"charging\":" + (pen[1] == 1 ? "true" : "false"); }
+                if (pen != null)
+                    found.Add("{\"id\":" + Quote("ble:" + mac) + ",\"name\":" + Quote(label) + ",\"kind\":\"bluetooth\",\"capacity\":" + pen[0] + ",\"connected\":true,\"charging\":" + (pen[1] == 1 ? "true" : "false") + "}");
             }
-            if (level < 0) continue;
-            byte[] name = Read(node, NAME);
-            string label = name == null ? "Bluetooth device" : Encoding.Unicode.GetString(name).TrimEnd('\0');
-            found.Add("{\"id\":" + Quote("ble:" + mac) + ",\"name\":" + Quote(label) + ",\"kind\":\"bluetooth\",\"capacity\":" + level + ",\"connected\":true" + charging + "}");
-            Console.Out.WriteLine("[" + string.Join(",", found.ToArray()) + "]");
-            Console.Out.Flush();
+            if (found.Count > 0)
+            {
+                Console.Out.WriteLine("[" + string.Join(",", found.ToArray()) + "]");
+                Console.Out.Flush();
+            }
         }
         try
         {
