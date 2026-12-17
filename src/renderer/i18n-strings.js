@@ -168,7 +168,7 @@ const BH_STRINGS = {
     "Recent errors": "最近のエラー",
     "Device reader": "デバイス読み取り機能",
     "Windows Bluetooth access": "WindowsのBluetoothアクセス",
-    "None in the last week.": "過去1週間の項目はありません。",
+    "None in the last week.": "過去1週間にエラーはありません。",
     "No battery reading yet.": "バッテリー残量はまだ取得されていません。",
     "Asleep or turned off.": "スリープ中または電源オフです。",
     "Not connected right now.": "現在接続されていません。",
@@ -271,6 +271,12 @@ const BH_STRINGS = {
     "Windows has startup turned off for Battery Hub.": "WindowsでBattery Hubのスタートアップが無効になっています。",
     "Turn Battery Hub on in Windows Settings > Apps > Startup.": "Windowsの「設定」→「アプリ」→「スタートアップ」でBattery Hubを有効にしてください。",
     "Open Startup settings": "スタートアップ設定を開く",
+    "Xbox wireless": "Xboxワイヤレス",
+    "Misiom driver": "Misiomドライバー",
+    "Bluetooth": "Bluetooth",
+    "USB": "USB",
+    "Support request": "サポート依頼",
+    "off": "オフ",
   },
 
   ru: {
