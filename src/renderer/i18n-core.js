@@ -183,8 +183,8 @@ const PATTERNS = [
   }],
   // The rest of the Help panel (support.js): reports that were already sent, and errors with a reason.
   [/^Open report #(\d+)$/, { pt: (m) => `Abrir relatório #${m[1]}`, ja: (m) => `レポート #${m[1]} を開く` }],
-  [/^Sent as report #(\d+)\. Replies show up in Settings → Help → Your reports, and you'll get a notification\.$/, { ja: (m) => `レポート #${m[1]} を送信しました。返信は「設定」→「ヘルプ」→「送信したレポート」に表示され、通知も届きます。` }],
-  [/^Sent as report #(\d+)\. The device will be added to the list\.$/, { ja: (m) => `レポート #${m[1]} を送信しました。このデバイスは対応一覧に追加されます。` }],
+  [/^Sent as report #(\d+)\. Replies show up in Settings → Help → Your reports, and you'll get a notification\.$/, { pt: (m) => `Enviado como relatório #${m[1]}. As respostas aparecem em Configurações → Ajuda → Seus relatórios, e você receberá uma notificação.`, ja: (m) => `レポート #${m[1]} を送信しました。返信は「設定」→「ヘルプ」→「送信したレポート」に表示され、通知も届きます。` }],
+  [/^Sent as report #(\d+)\. The device will be added to the list\.$/, { pt: (m) => `Enviado como relatório #${m[1]}. O dispositivo será adicionado à lista.`, ja: (m) => `レポート #${m[1]} を送信しました。このデバイスは対応一覧に追加されます。` }],
   [/^It couldn't be sent: (.+)$/, { pt: (m, l) => `Não foi possível enviar: ${bhTranslate(m[1], l)}`, ja: (m, l) => `送信できませんでした：${bhTranslate(m[1], l)}` }],
   [/^Your reports couldn't be loaded: (.+)$/, { pt: (m, l) => `Não foi possível carregar seus relatórios: ${bhTranslate(m[1], l)}`, ja: (m, l) => `レポートを読み込めませんでした：${bhTranslate(m[1], l)}` }],
   [/^Someone with the same device opened report #(\d+)\. Add yours to it instead of starting a new one\.$/, {
