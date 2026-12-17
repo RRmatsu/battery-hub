@@ -1,0 +1,51 @@
+name: Build Windows installer (roBa test)
+
+on:
+  push:
+    branches:
+      - feature/roba-split-battery
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run tests
+        run: npm test
+
+      - name: Build Windows installer
+        run: npm run dist
+
+      - name: Verify BLE reader was compiled
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "src/main/ble-batteries.exe")) {
+            Write-Error "BLE reader was not compiled; refusing to publish a test installer."
+          }
+          Get-Item "src/main/ble-batteries.exe" | Format-List FullName,Length,LastWriteTime
+
+      - name: Upload test installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: BatteryHub-roBa-test-installer
+          path: |
+            dist/*.exe
+            dist/*.yml
+            dist/*.blockmap
+          if-no-files-found: error
+          retention-days: 7
