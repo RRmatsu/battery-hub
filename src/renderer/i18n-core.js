@@ -32,10 +32,11 @@ function duration(text, lang) {
 }
 
 // "just now", "5 min ago", "3 h ago", "4 days ago": how diagnostics.js says when a device was last read.
-function checkAgo(text) {
-  if (text === 'just now') return 'agora mesmo';
+function checkAgo(text, lang = 'pt') {
+  if (text === 'just now') return lang === 'ja' ? 'たった今' : 'agora mesmo';
   const m = text.match(/^(\d+) (min|h|days) ago$/);
   if (!m) return text;
+  if (lang === 'ja') return m[2] === 'days' ? `${m[1]}日前` : m[2] === 'h' ? `${m[1]}時間前` : `${m[1]}分前`;
   return `há ${m[1]} ${m[2] === 'days' ? (m[1] === '1' ? 'dia' : 'dias') : m[2]}`;
 }
 
@@ -76,6 +77,7 @@ const PATTERNS = [
     zh: (m) => `与设置相同（${m[1]}%）`,
     he: (m) => `כמו בהגדרות (${m[1]}%)`,
     pt: (m) => `Igual às Configurações (${m[1]}%)`,
+    ja: (m) => `設定と同じ（${m[1]}%）`,
   }],
   [/^Same as Settings \((\d+) days?\)$/, { pt: (m) => `Igual às Configurações (${m[1]} ${m[1] === '1' ? 'dia' : 'dias'})`, ja: (m) => `設定と同じ（${m[1]}日）` }],
   [/^Charging, (\d+)%$/, { es: (m) => `Cargando, ${m[1]}%`, zh: (m) => `充电中，${m[1]}%`, he: (m) => `בטעינה, ${m[1]}%`, pt: (m) => `Carregando, ${m[1]}%`, ja: (m) => `充電中、${m[1]}%` }],
@@ -119,6 +121,7 @@ const PATTERNS = [
     zh: (m) => `${m[1]} 电量为 ${m[2]}%，该充电了。`,
     he: (m) => `${m[1]} ב-${m[2]}%. הגיע הזמן לטעון.`,
     pt: (m) => `${m[1]} está com ${m[2]}%. Hora de carregar.`,
+    ja: (m) => `${m[1]}のバッテリー残量は${m[2]}%です。充電してください。`,
   }],
   [/^(.+) is charging \((\d+)%\)\.$/, {
     es: (m) => `${m[1]} se está cargando (${m[2]}%).`,
@@ -137,21 +140,24 @@ const PATTERNS = [
   // The old reading alert (notifier.js). Only Portuguese so far; the others show the English.
   [/^(.+): last reading (\d+) days? ago\. Connect it in a way Battery Hub can read, like Bluetooth, to update it\.$/, {
     pt: (m) => `${m[1]}: última leitura há ${m[2]} ${m[2] === '1' ? 'dia' : 'dias'}. Conecte-o de um jeito que o Battery Hub consiga ler, como o Bluetooth, para atualizar.`,
+    ja: (m) => `${m[1]}：最終測定から${m[2]}日経過しています。Bluetoothなど、Battery Hubが読み取れる方法で接続して更新してください。`,
   }],
   // The check in Settings > Help (diagnostics.js). Only Portuguese has these so far: the others
   // show the English until someone translates them.
-  [/^All (\d+) files match what was shipped\.$/, { pt: (m) => `Todos os ${m[1]} arquivos são iguais aos do pacote original.` }],
-  [/^(\d+) of (\d+) files are missing or changed\.$/, { pt: (m) => `${m[1]} de ${m[2]} arquivos estão ausentes ou alterados.` }],
-  [/^You have (\S+), the latest version\.$/, { pt: (m) => `Você tem a ${m[1]}, a versão mais recente.` }],
-  [/^You have (\S+)\. The latest is (\S+)\.$/, { pt: (m) => `Você tem a ${m[1]}. A mais recente é a ${m[2]}.` }],
-  [/^You have (\S+)\. Couldn't reach GitHub to compare\.$/, { pt: (m) => `Você tem a ${m[1]}. Não foi possível acessar o GitHub para comparar.` }],
+  [/^All (\d+) files match what was shipped\.$/, { pt: (m) => `Todos os ${m[1]} arquivos são iguais aos do pacote original.`, ja: (m) => `すべての${m[1]}個のファイルが配布時の内容と一致しています。` }],
+  [/^(\d+) of (\d+) files are missing or changed\.$/, { pt: (m) => `${m[1]} de ${m[2]} arquivos estão ausentes ou alterados.`, ja: (m) => `${m[2]}個中${m[1]}個のファイルが見つからないか、変更されています。` }],
+  [/^You have (\S+), the latest version\.$/, { pt: (m) => `Você tem a ${m[1]}, a versão mais recente.`, ja: (m) => `現在のバージョン${m[1]}は最新です。` }],
+  [/^You have (\S+)\. The latest is (\S+)\.$/, { pt: (m) => `Você tem a ${m[1]}. A mais recente é a ${m[2]}.`, ja: (m) => `現在のバージョンは${m[1]}です。最新バージョンは${m[2]}です。` }],
+  [/^You have (\S+)\. Couldn't reach GitHub to compare\.$/, { pt: (m) => `Você tem a ${m[1]}. Não foi possível acessar o GitHub para comparar.`, ja: (m) => `現在のバージョンは${m[1]}です。GitHubに接続できず、最新かどうか確認できませんでした。` }],
   [/^Working: found (\d+) devices? in (\d+) ms\.$/, {
     pt: (m) => `Funcionando: ${m[1] === '1' ? '1 dispositivo encontrado' : `${m[1]} dispositivos encontrados`} em ${m[2]} ms.`,
+    ja: (m) => `${m[2]}ミリ秒でデバイスを${m[1]}台検出しました。`,
   }],
   [/^Working: Windows has a battery reading for (\d+) devices?\.$/, {
     pt: (m) => `Funcionando: o Windows tem leitura de bateria de ${m[1] === '1' ? '1 dispositivo' : `${m[1]} dispositivos`}.`,
+    ja: (m) => `Windowsから${m[1]}台のデバイスのバッテリー残量を取得できています。`,
   }],
-  [/^(\d+) in the last week\.$/, { pt: (m) => `${m[1]} na última semana.` }],
+  [/^(\d+) in the last week\.$/, { pt: (m) => `${m[1]} na última semana.`, ja: (m) => `過去1週間に${m[1]}件ありました。` }],
   // Recent errors with whole-app ends from outside left out of the count (diagnostics.js checkCrashes).
   [/^(.+?) The app was ended from outside (\d+) times? \(Windows shutting down, or ended in Task Manager\), which isn't counted\.$/, {
     pt: (m, l) => `${bhTranslate(m[1], l)} O app foi encerrado de fora ${m[2] === '1' ? '1 vez' : `${m[2]} vezes`}`
@@ -169,36 +175,45 @@ const PATTERNS = [
       + ' Nada é publicado até você enviá-lo lá. Você precisa de uma conta gratuita no GitHub.'
       + ' As issues são públicas, por isso seu nome de usuário, os números de série dos dispositivos e os dados de Bluetooth ficam de fora.'
       + (m[2] ? ' Este relatório é grande demais para um link, então a versão completa também foi copiada para você colar.' : ''),
+    ja: (m) => (m[1].startsWith('Opens') ? 'GitHubでレポートの入力済みフォームを開きます。' : 'ブラウザーでレポートの入力済みフォームを開きました。') + ' GitHubで送信するまでは公開されません。送信には無料のGitHubアカウントが必要です。ユーザー名、デバイスのシリアル番号、Bluetooth情報は公開レポートから除外されます。' + (m[2] ? ' レポートが長すぎるため、全文をコピーしました。フォームに貼り付けてください。' : ''),
   }],
   // The rest of the Help panel (support.js): reports that were already sent, and errors with a reason.
-  [/^Open report #(\d+)$/, { pt: (m) => `Abrir relatório #${m[1]}` }],
+  [/^Open report #(\d+)$/, { pt: (m) => `Abrir relatório #${m[1]}`, ja: (m) => `レポート #${m[1]} を開く` }],
   [/^Someone with the same device opened report #(\d+)\. Add yours to it instead of starting a new one\.$/, {
     pt: (m) => `Alguém com o mesmo dispositivo abriu o relatório #${m[1]}. Adicione o seu a ele em vez de começar um novo.`,
+    ja: (m) => `同じデバイスについて、すでにレポート #${m[1]} が作成されています。新しいレポートではなく、そちらに情報を追加してください。`,
   }],
   [/^This device was looked at in report #(\d+), which has the answer\. Add yours there if something changed\.$/, {
     pt: (m) => `Este dispositivo foi analisado no relatório #${m[1]}, que tem a resposta. Adicione o seu lá se algo mudou.`,
+    ja: (m) => `このデバイスはレポート #${m[1]} で調査済みです。状況が変わった場合は、そちらに情報を追加してください。`,
   }],
   [/^Battery Hub opened a report on it (.+)\. Add anything new as a comment there\.$/, {
     pt: (m) => `O Battery Hub abriu um relatório sobre ele em ${m[1]}. Adicione qualquer novidade como comentário lá.`,
+    ja: (m) => `Battery Hubはこのデバイスについて${m[1]}にレポートを作成しました。新しい情報があれば、そちらにコメントしてください。`,
   }],
   [/^(.+) This problem may already be fixed\. Update, then scan again\.$/, {
     pt: (m, l) => `${bhTranslate(m[1], l)} Este problema pode já ter sido corrigido. Atualize e busque de novo.`,
+    ja: (m, l) => `${bhTranslate(m[1], l)} この問題はすでに修正されている可能性があります。アップデートしてから、もう一度スキャンしてください。`,
   }],
-  [/^The report couldn't be made: (.+)$/, { pt: (m, l) => `Não foi possível criar o relatório: ${bhTranslate(m[1], l)}` }],
-  [/^The form couldn't be opened: (.+)$/, { pt: (m, l) => `Não foi possível abrir o formulário: ${bhTranslate(m[1], l)}` }],
+  [/^The report couldn't be made: (.+)$/, { pt: (m, l) => `Não foi possível criar o relatório: ${bhTranslate(m[1], l)}`, ja: (m, l) => `レポートを作成できませんでした：${bhTranslate(m[1], l)}` }],
+  [/^The form couldn't be opened: (.+)$/, { pt: (m, l) => `Não foi possível abrir o formulário: ${bhTranslate(m[1], l)}`, ja: (m, l) => `フォームを開けませんでした：${bhTranslate(m[1], l)}` }],
   [/^Opens GitHub with the device filled in, so it can be listed and built in for everyone\. Nothing is posted until you submit it there\. (.+)$/, {
     pt: (m, l) => `Abre o GitHub com o dispositivo preenchido, para que ele possa ser listado e incluído para todos. Nada é publicado até você enviá-lo lá. ${bhTranslate(m[1], l)}`,
+    ja: (m, l) => `GitHubでデバイス情報を入力済みのフォームを開き、対応デバイス一覧に追加できるようにします。GitHubで送信するまでは公開されません。${bhTranslate(m[1], l)}`,
   }],
   // Set up a device: the scan and the choice of the battery value (app.js)
   [/^The scan takes (\d+) seconds\. While it runs, turn the device off and on once or twice, because many devices only report their battery at power on\. If the device has its own app, keep it open\.$/, {
     pt: (m) => `A busca leva ${m[1]} segundos. Enquanto ela roda, desligue e ligue o dispositivo uma ou duas vezes, porque muitos dispositivos só informam a bateria quando são ligados. Se o dispositivo tiver um app próprio, deixe-o aberto.`,
+    ja: (m) => `スキャンには${m[1]}秒かかります。実行中にデバイスの電源を1～2回入れ直してください。電源投入時にだけバッテリー残量を通知するデバイスが多いためです。専用アプリがある場合は、開いたままにしてください。`,
   }],
-  [/^Scan failed: (.+)$/, { pt: (m, l) => `A busca falhou: ${bhTranslate(m[1], l)}` }],
+  [/^Scan failed: (.+)$/, { pt: (m, l) => `A busca falhou: ${bhTranslate(m[1], l)}`, ja: (m, l) => `スキャンに失敗しました：${bhTranslate(m[1], l)}` }],
   [/^Channel 0x([0-9a-f]+), (\w+) report (\d+), seen (\d+) times$/, {
     pt: (m) => `Canal 0x${m[1]}, relatório ${({ input: 'de entrada', feature: 'de recurso' })[m[2]] || m[2]} ${m[3]}, visto ${m[4]} ${m[4] === '1' ? 'vez' : 'vezes'}`,
+    ja: (m) => `チャンネル 0x${m[1]}、${m[2] === 'input' ? '入力' : '機能'}レポート ${m[3]}（検出回数：${m[4]}回）`,
   }],
   [/^Battery from (\d+)% to (\d+)%, between (\d+)% and (\d+)%\. Use the arrow keys to read each point\.$/, {
     pt: (m) => `Bateria de ${m[1]}% a ${m[2]}%, entre ${m[3]}% e ${m[4]}%. Use as setas do teclado para ler cada ponto.`,
+    ja: (m) => `バッテリー残量は${m[1]}%から${m[2]}%へ変化しました。範囲は${m[3]}%～${m[4]}%です。矢印キーで各測定点を確認できます。`,
   }],
 ];
 
