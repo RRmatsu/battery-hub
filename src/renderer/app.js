@@ -339,8 +339,26 @@ function buildDeviceCard(dev) {
   const gaugeFill = el.querySelector('.gauge-fill');
   gaugeFill.style.strokeDasharray = `${GAUGE_CIRCUMFERENCE}`;
 
+  const splitWrap = document.createElement('div');
+  splitWrap.className = 'split-battery-levels';
+  splitWrap.hidden = true;
+  for (const side of ['left', 'right']) {
+    const item = document.createElement('div');
+    item.className = 'split-battery-item';
+    const label = document.createElement('span');
+    label.className = 'split-battery-label';
+    label.textContent = side === 'left' ? 'LEFT' : 'RIGHT';
+    const value = document.createElement('strong');
+    value.className = `split-battery-value split-battery-${side}`;
+    value.textContent = '…';
+    item.append(label, value);
+    splitWrap.appendChild(item);
+  }
+  el.querySelector('.gauge-wrap').insertAdjacentElement('afterend', splitWrap);
+
   const card = {
     el,
+    splitWrap,
     gaugeFill,
     gaugeWrap: el.querySelector('.gauge-wrap'),
     pctLabel: el.querySelector('.gauge-pct'),
@@ -386,6 +404,27 @@ function animatePct(card, to) {
 const READS_BEFORE_REPORT = 3;
 
 function applyReading(card, dev) {
+  const split = dev.lastReadings && (dev.lastReadings.left || dev.lastReadings.right);
+  if (split && card.splitWrap) {
+    card.gaugeWrap.hidden = true;
+    card.splitWrap.hidden = false;
+    for (const side of ['left', 'right']) {
+      const valueEl = card.splitWrap.querySelector(`.split-battery-${side}`);
+      const item = dev.lastReadings[side];
+      valueEl.textContent = item && Number.isFinite(item.capacity) ? `${item.capacity}%` : '…';
+      valueEl.classList.toggle('is-low', !!item && item.capacity <= 20);
+      valueEl.classList.toggle('is-mid', !!item && item.capacity > 20 && item.capacity <= 45);
+    }
+    card.el.classList.toggle('offline', dev.online === false);
+    card.el.classList.remove('charging');
+    card.subEl.textContent = `Left / right battery · Updated ${timeAgo(dev.lastReadingAt)}`;
+    card.modelEl.hidden = true;
+    card.estimateEl.textContent = '';
+    card.sparkWrap.hidden = true;
+    return;
+  }
+  if (card.splitWrap) card.splitWrap.hidden = true;
+  card.gaugeWrap.hidden = false;
   const reading = dev.lastReading;
   const pct = reading ? reading.capacity : null;
   const offline = dev.online === false;

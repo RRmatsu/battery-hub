@@ -1,6 +1,12 @@
 const { app, BrowserWindow, ipcMain, nativeTheme, Menu, shell, net, Notification, dialog } = require('electron');
 const path = require('path');
 const fs = require('fs');
+
+// Keep the roBa test build isolated from the installed Battery Hub profile.
+// electron-builder's portable launcher sets PORTABLE_EXECUTABLE_DIR.
+if (process.env.PORTABLE_EXECUTABLE_DIR) {
+  app.setPath('userData', path.join(process.env.PORTABLE_EXECUTABLE_DIR, 'BatteryHub-roBa-test-data'));
+}
 const { autoUpdater } = require('electron-updater');
 const msix = require('./msix');
 
@@ -93,6 +99,12 @@ async function applyLoginItem() {
   const startMinimized = !!store.getSetting('startMinimized');
   app.setLoginItemSettings({
     openAtLogin,
+    // In electron-builder portable mode, process.execPath points into a temporary
+    // extraction directory. Register the original portable launcher instead so the
+    // Windows startup entry remains valid after the app exits.
+    ...(process.env.PORTABLE_EXECUTABLE_FILE
+      ? { path: process.env.PORTABLE_EXECUTABLE_FILE }
+      : {}),
     // Run from source (electron.exe), Windows must also be told which app folder to open.
     args: [...(app.isPackaged ? [] : [app.getAppPath()]), ...(startMinimized ? ['--hidden'] : [])],
   });
@@ -144,19 +156,45 @@ function pushTray(deviceState) {
   if (store.getSetting('trayEnabled')) {
     const reading = deviceState.lastReading;
     try {
-      tray.updateDevice(deviceState.id, {
-        name: deviceState.customName || deviceState.product || 'Device',
-        capacity: reading ? reading.capacity : null,
-        charging: !!(reading && reading.charging) && deviceState.online !== false,
-        offline: deviceState.online === false,
-        offLabel: offLabel(deviceState),
-        readAt: deviceState.lastReadingAt || null,
-        product: deviceState.product,
-        driverId: deviceState.driverId,
-        customIcon: deviceState.customIcon,
-        deviceType: deviceState.deviceType,
-        order: deviceState.order,
-      });
+      const baseName = deviceState.customName || deviceState.product || 'Device';
+      const split = deviceState.lastReadings;
+      if (split && (split.left || split.right)) {
+        // roBa is one Battery Hub device, but its two halves get independent Windows tray icons.
+        tray.removeDevice(deviceState.id);
+        for (const side of ['left', 'right']) {
+          const readingForSide = split[side];
+          tray.updateDevice(`${deviceState.id}::${side}`, {
+            name: `${baseName} (${side === 'left' ? 'L' : 'R'})`,
+            capacity: readingForSide ? readingForSide.capacity : null,
+            charging: !!(readingForSide && readingForSide.charging) && deviceState.online !== false,
+            offline: deviceState.online === false || !readingForSide,
+            offLabel: offLabel(deviceState),
+            readAt: readingForSide ? readingForSide.at : null,
+            product: deviceState.product,
+            driverId: deviceState.driverId,
+            customIcon: deviceState.customIcon,
+            deviceType: deviceState.deviceType,
+            order: (deviceState.order || 0) * 2 + (side === 'right' ? 1 : 0),
+            splitSide: side,
+          });
+        }
+      } else {
+        tray.removeDevice(`${deviceState.id}::left`);
+        tray.removeDevice(`${deviceState.id}::right`);
+        tray.updateDevice(deviceState.id, {
+          name: baseName,
+          capacity: reading ? reading.capacity : null,
+          charging: !!(reading && reading.charging) && deviceState.online !== false,
+          offline: deviceState.online === false,
+          offLabel: offLabel(deviceState),
+          readAt: deviceState.lastReadingAt || null,
+          product: deviceState.product,
+          driverId: deviceState.driverId,
+          customIcon: deviceState.customIcon,
+          deviceType: deviceState.deviceType,
+          order: deviceState.order,
+        });
+      }
       flyout.update(tray.list());
     } catch (e) { logLine('ERROR', `tray update failed: ${e && e.stack || e}`); }
   }
@@ -327,7 +365,20 @@ app.whenReady().then(() => {
     }
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('devices-changed');
   });
-  poller.start(broadcast);
+  // Let the window/tray finish appearing before the first native HID/Bluetooth scan.
+  // The fallback also covers a minimized startup where no visible window is created.
+  let initialPollStarted = false;
+  const startInitialPoll = () => {
+    if (initialPollStarted) return;
+    initialPollStarted = true;
+    clearTimeout(initialPollFallback);
+    poller.start(broadcast);
+  };
+  const initialPollFallback = setTimeout(startInitialPoll, 2500);
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.once('ready-to-show', startInitialPoll);
+    mainWindow.webContents.once('did-finish-load', startInitialPoll);
+  }
   // Windows says when a HID device comes or goes: a device on its charging cable shows in seconds.
   usbWatch.start(() => poller.onUsbChange());
   // A device with no reading sends no updates, so its old reading alert is checked on a clock.
@@ -595,7 +646,9 @@ ipcMain.handle('support:device-report', async (evt, request) => {
 const UPDATE_FIRST_CHECK_MS = 60 * 1000;
 const UPDATE_CHECK_EVERY_MS = 6 * 60 * 60 * 1000;
 function scheduleUpdateChecks() {
-  if (!app.isPackaged || IS_STORE) return; // the Store updates its copy
+  // Portable test builds are extracted into a temporary directory and have no app-update.yml.
+  // They are test artifacts, not installed copies, so never run electron-updater for them.
+  if (!app.isPackaged || IS_STORE || process.env.PORTABLE_EXECUTABLE_DIR) return; // the Store updates its copy
   // Once an update is downloaded there is nothing more to find, and a later check that fails
   // offline would hide the Restart and install button.
   const check = () => downloadedUpdate ? null : autoUpdater.checkForUpdates().catch((e) => logLine('INFO', `updater: check failed: ${e && e.message}`));
@@ -606,6 +659,7 @@ function scheduleUpdateChecks() {
 ipcMain.handle('app:check-updates', async () => {
   if (!app.isPackaged) return { status: 'dev', version: app.getVersion() };
   if (IS_STORE) return { status: 'store', version: app.getVersion() };
+  if (process.env.PORTABLE_EXECUTABLE_DIR) return { status: 'portable', version: app.getVersion() };
   try {
     await autoUpdater.checkForUpdates(); // progress/results arrive via the 'update-event' channel
     return { status: 'checking', version: app.getVersion() };

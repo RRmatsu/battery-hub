@@ -111,10 +111,42 @@ function moodImage(mood) {
   return img;
 }
 
+function splitStatus(info) {
+  const readings = info.lastReadings;
+  if (!readings || (!readings.left && !readings.right)) return null;
+  const side = (label, reading) => {
+    if (!reading || reading.capacity == null) return `${label} --`;
+    return `${label} ${reading.charging ? tr('Charging') + ' ' : ''}${reading.capacity}%`;
+  };
+  return [side('L', readings.left), side('R', readings.right)].join(' · ');
+}
+
 function statusText(info) {
-  if (info.offline || info.capacity == null) return tr(info.offLabel || 'Not connected');
+  if (info.offline) return tr(info.offLabel || 'Not connected');
+  const split = splitStatus(info);
+  if (split) return split;
+  if (info.capacity == null) return tr(info.offLabel || 'Not connected');
   if (info.charging) return tr(`Charging, ${info.capacity}%`);
   return `${info.capacity}%`;
+}
+
+function iconCapacity(info) {
+  const readings = info.lastReadings;
+  if (readings && (readings.left || readings.right)) {
+    const levels = [readings.left, readings.right]
+      .filter((reading) => reading && Number.isFinite(reading.capacity))
+      .map((reading) => reading.capacity);
+    if (levels.length) return Math.min(...levels);
+  }
+  return info.capacity;
+}
+
+function iconCharging(info) {
+  const readings = info.lastReadings;
+  if (readings && (readings.left || readings.right)) {
+    return [readings.left, readings.right].some((reading) => reading && reading.charging);
+  }
+  return info.charging;
 }
 
 // The cards' order (the renderer sorts the same way), then the id, so cards, tray and flyout agree.
@@ -132,7 +164,9 @@ const isShown = (info) => !info.offline && info.capacity != null;
 
 function render() {
   if (!active) return;
-  if (mode === 'list') renderList();
+  // A split keyboard always needs two independent tray icons, even when list mode is selected.
+  const hasSplitDevice = Array.from(devices.values()).some((info) => !!info.splitSide);
+  if (mode === 'list' && !hasSplitDevice) renderList();
   else renderPerDevice();
 }
 
@@ -282,6 +316,7 @@ function leftToRight(n) {
 // ---- per-device mode ----
 
 function paintDevice(slot, info) {
+  // Every split half is a separate tray icon, with its own battery level.
   const { img, file } = imageFor(info.capacity, info.charging, false, kindOf(info));
   // The tooltip and menu show the exact level, which changes within one 5% picture.
   const status = statusText(info);
@@ -331,7 +366,11 @@ function renderList() {
   const list = ordered().map(([, info]) => info).filter(isShown);
 
   // One icon for all devices: its face follows the battery that most needs attention.
-  const mood = moodFor(list);
+  const mood = moodFor(list.map((info) => ({
+    ...info,
+    capacity: iconCapacity(info),
+    charging: iconCharging(info),
+  })));
   const lines = list.map((d) => `${d.name}: ${statusText(d)}`);
   const open = tr('Open Battery Hub');
   const quit = tr('Quit Battery Hub');

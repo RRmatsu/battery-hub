@@ -42,3 +42,32 @@ test('the tray picture follows the device type from the receiver', () => {
   tray.updateDevice('kb', { name: 'G913 TKL', capacity: 80, charging: false, offline: false, product: 'G913 TKL', driverId: 'hidpp', deviceType: 'keyboard' });
   assert.ok(paths.some((p) => /tray-keyboard-80\.png$/.test(p)), paths.join(', '));
 });
+
+test('one roBa tray entry shows both split battery levels', () => {
+  tray.setMode('list');
+  tray.updateDevice('roBa', {
+    name: 'roBa',
+    capacity: 76,
+    charging: false,
+    offline: false,
+    lastReadings: {
+      left: { capacity: 88, charging: false },
+      right: { capacity: 76, charging: false },
+    },
+  });
+  assert.ok(calls.some((c) => c.includes('roBa: L 88% · R 76%')), calls.join('\n'));
+});
+
+test('roBa split halves render as two independent tray icons, including in list mode', () => {
+  tray.setMode('list');
+  tray.updateDevice('roBa::left', {
+    name: 'roBa (L)', capacity: 88, charging: false, offline: false, splitSide: 'left',
+  });
+  tray.updateDevice('roBa::right', {
+    name: 'roBa (R)', capacity: 76, charging: false, offline: false, splitSide: 'right',
+  });
+  assert.ok(calls.some((c) => c.includes('roBa (L): 88%')), calls.join('\n'));
+  assert.ok(calls.some((c) => c.includes('roBa (R): 76%')), calls.join('\n'));
+  assert.ok(calls.filter((c) => c.startsWith('tip:')).some((c) => c.includes('roBa (L): 88%')));
+  assert.ok(calls.filter((c) => c.startsWith('tip:')).some((c) => c.includes('roBa (R): 76%')));
+});

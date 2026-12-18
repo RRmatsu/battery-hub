@@ -9,8 +9,12 @@ const RECEIVER_CHILD = /^[^:]*:[^:]*:[^:]*:[0-9a-f]{4}$/; // receiver id + wirel
 const address = (text) => (ADDRESS.test(text) ? `mac:${text}` : null);
 
 function identityOf(device) {
-  if (device.identity) return device.identity;
   const id = String(device.id || '').toLowerCase();
+  // Both ZMK split halves are one physical keyboard; keep their route ids distinct
+  // while grouping them under the shared BLE address.
+  const split = /^ble:([0-9a-f]{12}):(left|right)$/.exec(id);
+  if (split) return `mac:${split[1]}`;
+  if (device.identity && !/^mac:[0-9a-f]{12}:(left|right)$/.test(device.identity)) return device.identity;
   // A device on a Lightspeed receiver shares the receiver's serial with its neighbours, so the
   // serial says nothing about which device it is.
   if (RECEIVER_CHILD.test(id)) return null;
@@ -18,6 +22,17 @@ function identityOf(device) {
   if (windows) return `mac:${windows[1]}`;
   const serial = device.serialNumber === undefined ? id.split(':')[2] || '' : device.serialNumber.toLowerCase();
   return address(serial);
+}
+
+// Return the BLE address behind either our logical BLE route or a Windows Bluetooth
+// device route (bt:BTHENUM\\DEV_<MAC>\\...). The latter is how Windows first
+// discovers roBa, before the dedicated GATT reader has supplied split routes.
+function bleMacOfRoute(id) {
+  const text = String(id || '');
+  const direct = /^ble:([0-9a-f]{12})(?::(?:left|right))?$/i.exec(text);
+  const windows = /^bt:.*?dev_([0-9a-f]{12})\\/i.exec(text);
+  const match = direct || windows;
+  return match ? match[1].toUpperCase() : null;
 }
 
 const isWindowsRoute = (id) => /^(bt|ble|xinput|audio):/.test(id);
@@ -92,4 +107,4 @@ function planSerialMoves(devices, live) {
   return moves;
 }
 
-module.exports = { identityOf, address, routesOf, planMerges, planReceiverMoves, planSerialMoves };
+module.exports = { identityOf, address, routesOf, bleMacOfRoute, planMerges, planReceiverMoves, planSerialMoves };

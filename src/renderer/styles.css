@@ -845,3 +845,36 @@ body.reduce-motion .nav-item:active {
   transform: none !important;
 }
 body.reduce-motion .device-card::after { display: none; } /* no cursor-tracked glare */
+
+
+/* Two independent battery readings on one ZMK split-keyboard card. */
+.split-battery-levels {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  min-height: 112px;
+  padding: 12px 8px;
+}
+.split-battery-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 72px;
+}
+.split-battery-label {
+  color: var(--text-secondary);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.1px;
+}
+.split-battery-value {
+  color: var(--level-high);
+  font-size: 28px;
+  line-height: 1;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.split-battery-value.is-mid { color: var(--level-mid); }
+.split-battery-value.is-low { color: var(--level-low); }

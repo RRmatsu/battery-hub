@@ -24,6 +24,8 @@ using Windows.Storage.Streams;
 
 static class Program
 {
+    static bool DEBUG = false;
+    static void Log(string message) { if (DEBUG) Console.Error.WriteLine("[roBa BLE] " + message); }
     const uint FILTER_PRESENT = 0x100, FILTER_CLASS = 0x200;
     const string BLUETOOTH_CLASS = "{e0cbf06c-cd8b-4647-bb8a-263b43f0f974}";
 
@@ -78,30 +80,98 @@ static class Program
         return op.GetResults();
     }
 
-    static int Level(ulong address)
+    // Read every Battery Service. ZMK's split-battery proxy labels its extra level
+    // characteristic with the User Description "Peripheral 0"; the ordinary BAS is
+    // the central half. Keep the labels explicit rather than relying on GATT ordering.
+    static string UserDescription(GattCharacteristic characteristic)
     {
-        using (var device = Wait(BluetoothLEDevice.FromBluetoothAddressAsync(address), 3000))
+        var descriptors = Wait(characteristic.GetDescriptorsForUuidAsync(
+            GattDescriptorUuids.CharacteristicUserDescription, BluetoothCacheMode.Uncached), 3000);
+        if (descriptors.Status != GattCommunicationStatus.Success) return "";
+        foreach (var descriptor in descriptors.Descriptors)
         {
-            if (device == null) return -1;
-            var services = Wait(device.GetGattServicesForUuidAsync(GattServiceUuids.Battery, BluetoothCacheMode.Uncached), 5000);
-            if (services.Status != GattCommunicationStatus.Success) return -1;
-            foreach (var service in services.Services)
+            var value = Wait(descriptor.ReadValueAsync(BluetoothCacheMode.Uncached), 3000);
+            if (value.Status != GattCommunicationStatus.Success || value.Value.Length == 0) continue;
+            byte[] bytes = new byte[value.Value.Length];
+            DataReader.FromBuffer(value.Value).ReadBytes(bytes);
+            return Encoding.UTF8.GetString(bytes).TrimEnd('\0');
+        }
+        return "";
+    }
+
+    static List<KeyValuePair<string, int>> Levels(ulong address)
+    {
+        var levels = new List<KeyValuePair<string, int>>();
+        string stage = "start";
+        Log("BLE address=" + address.ToString("X12"));
+        try
+        {
+            stage = "device-create";
+            Log("stage=" + stage + ":start");
+            using (var device = Wait(BluetoothLEDevice.FromBluetoothAddressAsync(address), 5000))
             {
-                using (service)
+                Log("stage=" + stage + ":complete device=" + (device == null ? "null" : "ok"));
+                if (device == null) return levels;
+
+                stage = "battery-service-enumeration";
+                Log("stage=" + stage + ":start");
+                var services = Wait(device.GetGattServicesForUuidAsync(GattServiceUuids.Battery, BluetoothCacheMode.Uncached), 10000);
+                Log("stage=" + stage + ":complete status=" + services.Status + " count=" + (services.Services == null ? -1 : services.Services.Count));
+                if (services.Status != GattCommunicationStatus.Success) return levels;
+
+                int serviceIndex = 0;
+                foreach (var service in services.Services)
                 {
-                    var chars = Wait(service.GetCharacteristicsForUuidAsync(GattCharacteristicUuids.BatteryLevel, BluetoothCacheMode.Uncached), 3000);
-                    if (chars.Status != GattCommunicationStatus.Success) continue;
-                    foreach (var c in chars.Characteristics)
+                    using (service)
                     {
-                        var value = Wait(c.ReadValueAsync(BluetoothCacheMode.Uncached), 3000);
-                        if (value.Status != GattCommunicationStatus.Success || value.Value.Length < 1) continue;
-                        byte level = DataReader.FromBuffer(value.Value).ReadByte();
-                        if (level <= 100) return level;
+                        stage = "battery-level-characteristic-enumeration[" + serviceIndex + "]";
+                        Log("stage=" + stage + ":start");
+                        var chars = Wait(service.GetCharacteristicsForUuidAsync(GattCharacteristicUuids.BatteryLevel, BluetoothCacheMode.Uncached), 7000);
+                        Log("stage=" + stage + ":complete status=" + chars.Status + " count=" + (chars.Characteristics == null ? -1 : chars.Characteristics.Count));
+                        if (chars.Status != GattCommunicationStatus.Success) { serviceIndex++; continue; }
+
+                        int characteristicIndex = 0;
+                        foreach (var c in chars.Characteristics)
+                        {
+                            string description = "";
+                            stage = "user-description[" + serviceIndex + ":" + characteristicIndex + "]";
+                            Log("stage=" + stage + ":start");
+                            try
+                            {
+                                description = UserDescription(c);
+                                Log("stage=" + stage + ":complete value=[" + description + "]");
+                            }
+                            catch (Exception ex)
+                            {
+                                Log("stage=" + stage + ":failed " + ex.GetType().Name + ": " + ex.Message);
+                            }
+
+                            string side = description.StartsWith("Peripheral ", StringComparison.OrdinalIgnoreCase) ? "left" : "right";
+                            stage = "battery-level-read[" + serviceIndex + ":" + characteristicIndex + "]";
+                            Log("stage=" + stage + ":start side=" + side);
+                            var value = Wait(c.ReadValueAsync(BluetoothCacheMode.Uncached), 7000);
+                            string rawLevel = value.Status == GattCommunicationStatus.Success && value.Value.Length > 0 ? DataReader.FromBuffer(value.Value).ReadByte().ToString() : "(unavailable)";
+                            Log("stage=" + stage + ":complete status=" + value.Status + " level=" + rawLevel + " description=[" + description + "] side=" + side);
+                            if (value.Status == GattCommunicationStatus.Success && value.Value.Length > 0)
+                            {
+                                byte level = Convert.ToByte(rawLevel);
+                                if (level <= 100 && !levels.Exists(x => x.Key == side))
+                                    levels.Add(new KeyValuePair<string, int>(side, level));
+                            }
+                            characteristicIndex++;
+                        }
                     }
+                    serviceIndex++;
                 }
             }
+            Log("stage=complete final levels=" + string.Join(",", levels.ConvertAll(x => x.Key + ":" + x.Value)));
+            return levels;
         }
-        return -1;
+        catch (Exception ex)
+        {
+            Log("stage=" + stage + ":failed " + ex.GetType().FullName + ": " + ex.Message);
+            throw;
+        }
     }
 
     // ---- XP-Pen tablets over Bluetooth LE (issue #329) ----
@@ -334,6 +404,7 @@ static class Program
 
     static int Main(string[] args)
     {
+        DEBUG = Array.IndexOf(args, "--debug") >= 0;
         bool all = Array.IndexOf(args, "--all") >= 0;
         HashSet<string> only = null;
         int onlyAt = Array.IndexOf(args, "--only");
@@ -363,24 +434,35 @@ static class Program
             if (only != null && !only.Contains(mac)) continue;
             uint node;
             if (CM_Locate_DevNodeW(out node, id, 0) != 0) continue;
-            if (!all && Read(node, BATTERY) != null) continue; // Windows already has it: the other helper lists it
-            int level;
-            try { level = Level(Convert.ToUInt64(mac, 16)); }
-            catch (Exception) { level = -1; }
-            string charging = "";
-            if (level < 0 && xppen.Contains(mac))
+            if (!all && only == null && Read(node, BATTERY) != null) continue; // For a tracked BLE device (--only), still inspect every Battery Service: Windows may expose only the central half of a split keyboard.
+            List<KeyValuePair<string, int>> levels = new List<KeyValuePair<string, int>>();
+            try { levels = Levels(Convert.ToUInt64(mac, 16)); }
+            catch (Exception ex) { Log("Levels failed for " + mac + ": " + ex.GetType().Name + ": " + ex.Message); }
+            byte[] name = Read(node, NAME);
+            string label = name == null ? "Bluetooth device" : Encoding.Unicode.GetString(name).TrimEnd('\0');
+            bool split = levels.Exists(x => x.Key == "left");
+            if (split)
+            {
+                foreach (var item in levels)
+                    found.Add("{\"id\":" + Quote("ble:" + mac + ":" + item.Key) + ",\"name\":" + Quote(label + (item.Key == "left" ? " (L)" : " (R)")) + ",\"kind\":\"bluetooth\",\"capacity\":" + item.Value + ",\"connected\":true}");
+            }
+            else if (levels.Count > 0)
+            {
+                found.Add("{\"id\":" + Quote("ble:" + mac) + ",\"name\":" + Quote(label) + ",\"kind\":\"bluetooth\",\"capacity\":" + levels[0].Value + ",\"connected\":true}");
+            }
+            else if (xppen.Contains(mac))
             {
                 int[] pen = null;
                 try { pen = XpPenLevel(Convert.ToUInt64(mac, 16)); }
                 catch (Exception) { }
-                if (pen != null) { level = pen[0]; charging = ",\"charging\":" + (pen[1] == 1 ? "true" : "false"); }
+                if (pen != null)
+                    found.Add("{\"id\":" + Quote("ble:" + mac) + ",\"name\":" + Quote(label) + ",\"kind\":\"bluetooth\",\"capacity\":" + pen[0] + ",\"connected\":true,\"charging\":" + (pen[1] == 1 ? "true" : "false") + "}");
             }
-            if (level < 0) continue;
-            byte[] name = Read(node, NAME);
-            string label = name == null ? "Bluetooth device" : Encoding.Unicode.GetString(name).TrimEnd('\0');
-            found.Add("{\"id\":" + Quote("ble:" + mac) + ",\"name\":" + Quote(label) + ",\"kind\":\"bluetooth\",\"capacity\":" + level + ",\"connected\":true" + charging + "}");
-            Console.Out.WriteLine("[" + string.Join(",", found.ToArray()) + "]");
-            Console.Out.Flush();
+            if (found.Count > 0)
+            {
+                Console.Out.WriteLine("[" + string.Join(",", found.ToArray()) + "]");
+                Console.Out.Flush();
+            }
         }
         try
         {

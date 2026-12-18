@@ -5,12 +5,15 @@
 const { spawn, execFile } = require('child_process');
 const fs = require('fs');
 const path = require('path');
+const os = require('os');
 
 const PROGRAM = path.join(__dirname, 'system-batteries.exe');
 // Bluetooth LE devices whose level Windows doesn't show, read from their Battery Service
 // (batteries/BleBatteries.cs). Slower and it wakes the radio, so it runs less often.
 const BLE_PROGRAM = path.join(__dirname, 'ble-batteries.exe');
 const BLE_EVERY_MS = 5 * 60 * 1000;
+// A failed targeted read is retried soon instead of leaving the card stale for five minutes.
+const BLE_RETRY_MS = 30 * 1000;
 const BLE_TIMEOUT_MS = 60000;
 const BLE_SCAN_WAIT_MS = 8000;
 // A device not read for two rounds (switched off, flat, unpaired) is shown as not connected, with its
@@ -40,10 +43,28 @@ function readBle(only = null) {
   if (bleRun) return bleRun;
   bleRun = new Promise((resolve) => {
     if (process.platform !== 'win32' || !fs.existsSync(BLE_PROGRAM)) { resolve([]); return; }
-    const args = only ? ['--only', only.join(',')] : [];
-    execFile(BLE_PROGRAM, args, { windowsHide: true, timeout: BLE_TIMEOUT_MS, encoding: 'utf8' }, (err, stdout) => {
-      // Each line is the list so far, so a run stopped at the timeout still gives what it read (issue #329).
+    const args = only ? ['--only', only.join(','), '--debug'] : [];
+    execFile(BLE_PROGRAM, args, { windowsHide: true, timeout: BLE_TIMEOUT_MS, encoding: 'utf8' }, (err, stdout, stderr) => {
+      // Stdout is reserved for JSON. Put diagnostics in the same battery-hub.log the
+      // portable test user already collects; do not make them hunt for a second file.
       const list = lastList(stdout);
+      try {
+        if (process.env.PORTABLE_EXECUTABLE_DIR || (stderr && stderr.includes('[roBa BLE]'))) {
+          const debugDir = process.env.PORTABLE_EXECUTABLE_DIR
+            ? path.join(process.env.PORTABLE_EXECUTABLE_DIR, 'BatteryHub-roBa-test-data')
+            : os.tmpdir();
+          fs.mkdirSync(debugDir, { recursive: true });
+          const logFile = process.env.PORTABLE_EXECUTABLE_DIR
+            ? path.join(debugDir, 'battery-hub.log')
+            : path.join(debugDir, 'BatteryHub-roBa-battery-hub.log');
+          fs.appendFileSync(logFile,
+            '[' + new Date().toISOString() + '] [roBa BLE] args=' + JSON.stringify(args) + '\n' +
+            '[roBa BLE] error=' + (err ? String(err.stack || err) : 'none') + '\n' +
+            '[roBa BLE] stdout=' + String(stdout || '') + '\n' +
+            '[roBa BLE] stderr=' + String(stderr || '') + '\n' +
+            '[roBa BLE] parsed=' + JSON.stringify(list) + '\n\n', 'utf8');
+        }
+      } catch (_) {}
       // A device that didn't answer this time (asleep) keeps its last level until it does.
       if (list) for (const d of list) ble.set(d.id, { ...d, seenAt: Date.now() });
       resolve(list || []);
@@ -104,6 +125,21 @@ async function selfTest() {
   return list ? { ok: true, count: list.length } : { ok: false, error };
 }
 
+// A targeted split keyboard should produce both sides. If it doesn't, retry in 30 seconds;
+// after a complete read, return to the normal five-minute interval.
+function hasExpectedBleRead(list, only) {
+  if (!Array.isArray(only)) return !!(list && list.length);
+  return only.every((mac) => list.filter((d) => d.id.startsWith(`ble:${mac}:`)).length >= 2);
+}
+
+function scheduleBleRead(delay) {
+  if (bleTimer) clearTimeout(bleTimer);
+  bleTimer = setTimeout(async () => {
+    const list = await readBle(bleOnly);
+    scheduleBleRead(hasExpectedBleRead(list, bleOnly) ? BLE_EVERY_MS : BLE_RETRY_MS);
+  }, delay);
+}
+
 // opts.ble: the MACs of the Bluetooth LE devices saved cards read directly (or true for all), so the
 // slower LE reader runs too, for those only.
 function startWatching(opts = {}) {
@@ -113,12 +149,13 @@ function startWatching(opts = {}) {
     const changed = String(bleOnly) !== String(wanted);
     bleOnly = wanted;
     if (!bleTimer || changed) {
-      if (bleTimer) clearInterval(bleTimer);
-      readBle(bleOnly);
-      bleTimer = setInterval(() => readBle(bleOnly), BLE_EVERY_MS);
+      if (bleTimer) clearTimeout(bleTimer);
+      readBle(bleOnly).then((list) => {
+        scheduleBleRead(hasExpectedBleRead(list, bleOnly) ? BLE_EVERY_MS : BLE_RETRY_MS);
+      });
     }
   } else if (bleTimer) {
-    clearInterval(bleTimer);
+    clearTimeout(bleTimer);
     bleTimer = null;
   }
   if (watcher) return;
@@ -142,7 +179,7 @@ function startWatching(opts = {}) {
 function stopWatching() {
   if (watcher) watcher.kill();
   watcher = null;
-  if (bleTimer) clearInterval(bleTimer);
+  if (bleTimer) clearTimeout(bleTimer);
   bleTimer = null;
 }
 

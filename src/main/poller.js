@@ -1,5 +1,5 @@
 const { driverById, detectDriver } = require('./hid/drivers');
-const { identityOf, routesOf, planMerges, planReceiverMoves, planSerialMoves } = require('./identity');
+const { identityOf, routesOf, bleMacOfRoute, planMerges, planReceiverMoves, planSerialMoves } = require('./identity');
 const cable = require('./hid/cable');
 const system = require('./system-batteries');
 const hidClient = require('./hid/hid-client');
@@ -391,10 +391,30 @@ function isClaimed(device) {
 
 // Windows-reported batteries come from a watcher that keeps running.
 function readWindowsRoute(route) {
-  if (!system.hasScanned()) return { status: 'pending' };
+  // BLE readings come from the dedicated GATT reader, not the Windows battery watcher.
+  // Do not hold them behind hasScanned(): that flag is only set by the Windows watcher.
+  if (!route.id.startsWith('ble:') && !system.hasScanned()) return { status: 'pending' };
   const found = system.get(route.id);
   if (found && found.connected) return { status: 'ok', reading: { capacity: found.capacity, charging: typeof found.charging === 'boolean' ? found.charging : null } };
   return { status: 'no-candidates', remembered: found ? found.capacity : null };
+}
+
+// Store the two Battery Services of a ZMK split keyboard independently on its single card.
+function commitSplitReading(id, side, reading, onUpdate) {
+  if (!isTracked(id) || !['left', 'right'].includes(side)) return;
+  const cfg = store.getDevices()[id] || { id };
+  const charging = reading.charging === null || reading.charging === undefined
+    ? inferCharging(`${id}:${side}`, reading.capacity)
+    : reading.charging;
+  const now = Date.now();
+  const lastReadings = {
+    ...(cfg.lastReadings || {}),
+    [side]: { ...reading, charging, at: now },
+  };
+  const patch = { lastReadings, lastReading: { ...reading, charging }, lastReadingAt: now,
+    lastError: null, failedReads: 0, online: true };
+  store.upsertDevice(id, patch);
+  onUpdate({ ...cfg, ...patch });
 }
 
 
@@ -410,7 +430,7 @@ async function pollAllDevices(onUpdate, only = null) {
   const usesWindows = Object.values(saved).some((c) => !c.hidden && routesOf(c).some((r) => system.isSystemId(r.id)));
   // The Bluetooth LE devices saved cards read directly: only those are asked on the reader's timer.
   const bleMacs = [...new Set(Object.values(saved).filter((c) => !c.hidden)
-    .flatMap((c) => routesOf(c).map((r) => (/^ble:([0-9A-F]{12})$/i.exec(r.id) || [])[1]).filter(Boolean)))]
+    .flatMap((c) => routesOf(c).map((r) => bleMacOfRoute(r.id)).filter(Boolean)))]
     .map((mac) => mac.toUpperCase()).sort();
   if (usesWindows) system.startWatching({ ble: bleMacs });
   else system.stopWatching();
@@ -426,6 +446,33 @@ async function pollAllDevices(onUpdate, only = null) {
     const cfg = saved[id];
     if (!isTracked(id)) continue;
     const routes = routesOf(cfg);
+
+    // roBa exposes one BLE route per split half. Read both rather than stopping at the
+    // first successful route, and keep both readings on this one device card.
+    const splitRoutes = routes.map((route) => {
+      const match = /^ble:([0-9a-f]{12}):(left|right)$/i.exec(route.id);
+      return match ? { route, side: match[2].toLowerCase() } : null;
+    }).filter(Boolean);
+    if (splitRoutes.length) {
+      let gotAny = false;
+      let pending = false;
+      for (const { route, side } of splitRoutes) {
+        const result = readWindowsRoute(route);
+        if (result.status === 'pending') { pending = true; continue; }
+        if (result.status === 'ok') {
+          commitSplitReading(id, side, result.reading, onUpdate);
+          gotAny = true;
+        }
+      }
+      if (pending && !gotAny) { sawPending = true; continue; }
+      if (gotAny) continue;
+      // Do not fall through to the ordinary one-reading path for a split keyboard.
+      const current = store.getDevices()[id];
+      const patch = { lastError: 'not connected', online: false };
+      store.upsertDevice(id, patch);
+      onUpdate({ ...current, ...patch });
+      continue;
+    }
 
     // Event-driven devices (headset): a long-lived subprocess owns the connection and
     // pushes readings on its own schedule (self-manages connect/disconnect), so we just
