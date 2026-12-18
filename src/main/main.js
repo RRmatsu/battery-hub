@@ -65,6 +65,17 @@ const { tr } = require('./lang');
 const { offLabel } = require('../renderer/estimate'); // shared with the window, so the tray says the same
 
 const ICON = path.join(__dirname, '..', '..', 'assets', 'icon.png');
+const CUSTOM_IMAGE_DIR = path.join(app.getPath('userData'), 'custom-icons');
+function customImagePath(icon) {
+  if (typeof icon !== 'string' || !icon.startsWith('custom:')) return null;
+  const id = icon.slice(7);
+  if (!/^[a-f0-9-]{36}$/.test(id)) return null;
+  for (const ext of ['.png', '.jpg', '.webp']) {
+    const file = path.join(CUSTOM_IMAGE_DIR, id + ext);
+    if (fs.existsSync(file)) return file;
+  }
+  return null;
+}
 let mainWindow = null;
 // A window closed to the tray is kept for this long, so reopening it soon is instant, then freed:
 // its page alone holds about 100 MB. Reopening after that rebuilds it in about half a second.
@@ -174,6 +185,8 @@ function pushTray(deviceState) {
             driverId: deviceState.driverId,
             customIcon: Object.prototype.hasOwnProperty.call(deviceState.customIconSides || {}, side)
               ? deviceState.customIconSides[side] : deviceState.customIcon,
+            customIconPath: customImagePath(Object.prototype.hasOwnProperty.call(deviceState.customIconSides || {}, side)
+              ? deviceState.customIconSides[side] : deviceState.customIcon),
             deviceType: deviceState.deviceType,
             order: (deviceState.order || 0) * 2 + (side === 'right' ? 1 : 0),
             splitSide: side,
@@ -193,6 +206,7 @@ function pushTray(deviceState) {
           product: deviceState.product,
           driverId: deviceState.driverId,
           customIcon: deviceState.customIcon,
+          customIconPath: customImagePath(deviceState.customIcon),
           deviceType: deviceState.deviceType,
           order: deviceState.order,
           trayHidden: !!deviceState.trayHidden,
@@ -529,10 +543,10 @@ ipcMain.handle('devices:set-icon', (evt, { id, icon, side }) => {
     const current = store.getDevices()[id] || {};
     const customIconSides = { ...(current.customIconSides || {}), [side]: value };
     saved = store.upsertDevice(id, { customIconSides });
-    try { tray.setDeviceIcon(`${id}::${side}`, value); flyout.update(tray.list()); } catch (e) { logLine('ERROR', `tray icon change failed: ${e && e.stack || e}`); }
+    try { pushTray(saved); flyout.update(tray.list()); } catch (e) { logLine('ERROR', `tray icon change failed: ${e && e.stack || e}`); }
   } else {
     saved = store.upsertDevice(id, { customIcon: value });
-    try { tray.setDeviceIcon(id, value); flyout.update(tray.list()); } catch (e) { logLine('ERROR', `tray icon change failed: ${e && e.stack || e}`); }
+    try { pushTray(saved); flyout.update(tray.list()); } catch (e) { logLine('ERROR', `tray icon change failed: ${e && e.stack || e}`); }
   }
   return saved;
 });
