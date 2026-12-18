@@ -25,9 +25,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Run tests
-        run: npm test
-
+      # The repository CI workflow runs the full test suite separately.
+      # Keep this hardware-test build focused on producing the portable app;
+      # a stalled duplicate test run must not block delivery of the diagnostic build.
       - name: Build portable Windows test app
         run: npm run dist -- --win portable --publish never
 
