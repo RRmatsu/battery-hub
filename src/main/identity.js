@@ -9,15 +9,15 @@ const RECEIVER_CHILD = /^[^:]*:[^:]*:[^:]*:[0-9a-f]{4}$/; // receiver id + wirel
 const address = (text) => (ADDRESS.test(text) ? `mac:${text}` : null);
 
 function identityOf(device) {
-  if (device.identity) return device.identity;
   const id = String(device.id || '').toLowerCase();
+  // Both ZMK split halves are one physical keyboard; keep their route ids distinct
+  // while grouping them under the shared BLE address.
+  const split = /^ble:([0-9a-f]{12}):(left|right)$/.exec(id);
+  if (split) return `mac:${split[1]}`;
+  if (device.identity && !/^mac:[0-9a-f]{12}:(left|right)$/.test(device.identity)) return device.identity;
   // A device on a Lightspeed receiver shares the receiver's serial with its neighbours, so the
   // serial says nothing about which device it is.
   if (RECEIVER_CHILD.test(id)) return null;
-  // ZMK split battery services are two logical halves behind one BLE address.
-  // Keep their cards distinct; ordinary Bluetooth devices retain the shared MAC identity.
-  const split = /^ble:([0-9a-f]{12}):(left|right)$/.exec(id);
-  if (split) return `mac:${split[1]}:${split[2]}`;
   const windows = /dev_([0-9a-f]{12})/.exec(id) || /^ble:([0-9a-f]{12})$/.exec(id);
   if (windows) return `mac:${windows[1]}`;
   const serial = device.serialNumber === undefined ? id.split(':')[2] || '' : device.serialNumber.toLowerCase();
