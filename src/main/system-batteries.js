@@ -12,6 +12,8 @@ const PROGRAM = path.join(__dirname, 'system-batteries.exe');
 // (batteries/BleBatteries.cs). Slower and it wakes the radio, so it runs less often.
 const BLE_PROGRAM = path.join(__dirname, 'ble-batteries.exe');
 const BLE_EVERY_MS = 5 * 60 * 1000;
+// A failed targeted read is retried soon instead of leaving the card stale for five minutes.
+const BLE_RETRY_MS = 30 * 1000;
 const BLE_TIMEOUT_MS = 60000;
 const BLE_SCAN_WAIT_MS = 8000;
 // A device not read for two rounds (switched off, flat, unpaired) is shown as not connected, with its
@@ -123,6 +125,21 @@ async function selfTest() {
   return list ? { ok: true, count: list.length } : { ok: false, error };
 }
 
+// A targeted split keyboard should produce both sides. If it doesn't, retry in 30 seconds;
+// after a complete read, return to the normal five-minute interval.
+function hasExpectedBleRead(list, only) {
+  if (!Array.isArray(only)) return !!(list && list.length);
+  return only.every((mac) => list.filter((d) => d.id.startsWith(`ble:${mac}:`)).length >= 2);
+}
+
+function scheduleBleRead(delay) {
+  if (bleTimer) clearTimeout(bleTimer);
+  bleTimer = setTimeout(async () => {
+    const list = await readBle(bleOnly);
+    scheduleBleRead(hasExpectedBleRead(list, bleOnly) ? BLE_EVERY_MS : BLE_RETRY_MS);
+  }, delay);
+}
+
 // opts.ble: the MACs of the Bluetooth LE devices saved cards read directly (or true for all), so the
 // slower LE reader runs too, for those only.
 function startWatching(opts = {}) {
@@ -132,12 +149,13 @@ function startWatching(opts = {}) {
     const changed = String(bleOnly) !== String(wanted);
     bleOnly = wanted;
     if (!bleTimer || changed) {
-      if (bleTimer) clearInterval(bleTimer);
-      readBle(bleOnly);
-      bleTimer = setInterval(() => readBle(bleOnly), BLE_EVERY_MS);
+      if (bleTimer) clearTimeout(bleTimer);
+      readBle(bleOnly).then((list) => {
+        scheduleBleRead(hasExpectedBleRead(list, bleOnly) ? BLE_EVERY_MS : BLE_RETRY_MS);
+      });
     }
   } else if (bleTimer) {
-    clearInterval(bleTimer);
+    clearTimeout(bleTimer);
     bleTimer = null;
   }
   if (watcher) return;
@@ -161,7 +179,7 @@ function startWatching(opts = {}) {
 function stopWatching() {
   if (watcher) watcher.kill();
   watcher = null;
-  if (bleTimer) clearInterval(bleTimer);
+  if (bleTimer) clearTimeout(bleTimer);
   bleTimer = null;
 }
 
