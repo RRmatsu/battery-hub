@@ -28,6 +28,18 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # Refuse to publish a tag whose version differs from package.json. Otherwise a tag
+      # such as v2.1.2 can accidentally ship an installer still reporting 2.1.1, which
+      # electron-updater will not offer as an update to an installed 2.1.1 copy.
+      - name: Verify tag matches app version
+        shell: pwsh
+        run: |
+          $packageVersion = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $tagVersion = $env:GITHUB_REF_NAME.TrimStart('v')
+          if ($tagVersion -ne $packageVersion) {
+            throw "Release tag v$tagVersion does not match package.json version $packageVersion"
+          }
+
       # electron-builder 26 uploads files in parallel and each upload creates the release if
       # it is missing, which made two drafts for v2.0.0 with the files split between them.
       # Creating the draft first gives them one release to share.
