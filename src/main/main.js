@@ -172,11 +172,12 @@ function pushTray(deviceState) {
             readAt: readingForSide ? readingForSide.at : null,
             product: deviceState.product,
             driverId: deviceState.driverId,
-            customIcon: deviceState.customIcon,
+            customIcon: Object.prototype.hasOwnProperty.call(deviceState.customIconSides || {}, side)
+              ? deviceState.customIconSides[side] : deviceState.customIcon,
             deviceType: deviceState.deviceType,
             order: (deviceState.order || 0) * 2 + (side === 'right' ? 1 : 0),
             splitSide: side,
-            trayHidden: !!(deviceState.trayHiddenSides && deviceState.trayHiddenSides[side]),
+            trayHidden: !!deviceState.trayHidden,
           });
         }
       } else {
@@ -476,9 +477,18 @@ ipcMain.handle('devices:rename', (evt, { id, name }) => {
 
 // Custom device icon (null = fall back to the auto-derived icon). No poller restart is needed:
 // the device's tray picture is switched straight away.
-ipcMain.handle('devices:set-icon', (evt, { id, icon }) => {
-  const saved = store.upsertDevice(id, { customIcon: icon || null });
-  try { tray.setDeviceIcon(id, icon || null); flyout.update(tray.list()); } catch (e) { logLine('ERROR', `tray icon change failed: ${e && e.stack || e}`); }
+ipcMain.handle('devices:set-icon', (evt, { id, icon, side }) => {
+  let saved;
+  const value = icon || null;
+  if (side === 'left' || side === 'right') {
+    const current = store.getDevices()[id] || {};
+    const customIconSides = { ...(current.customIconSides || {}), [side]: value };
+    saved = store.upsertDevice(id, { customIconSides });
+    try { tray.setDeviceIcon(`${id}::${side}`, value); flyout.update(tray.list()); } catch (e) { logLine('ERROR', `tray icon change failed: ${e && e.stack || e}`); }
+  } else {
+    saved = store.upsertDevice(id, { customIcon: value });
+    try { tray.setDeviceIcon(id, value); flyout.update(tray.list()); } catch (e) { logLine('ERROR', `tray icon change failed: ${e && e.stack || e}`); }
+  }
   return saved;
 });
 
@@ -499,15 +509,8 @@ ipcMain.handle('devices:set-alert', (evt, { id, threshold }) => {
 // Hide a device without forgetting it: the poller skips hidden devices, so this also
 // drops its tray icon and pending notification state. Unhiding restores all of it.
 // Remove only this device's taskbar icon(s), without changing polling, history or alerts.
-ipcMain.handle('devices:set-tray-hidden', (evt, { id, hidden, side }) => {
-  const current = store.getDevices()[id] || {};
-  let saved;
-  if (side === 'left' || side === 'right') {
-    const trayHiddenSides = { ...(current.trayHiddenSides || {}), [side]: !!hidden };
-    saved = store.upsertDevice(id, { trayHiddenSides });
-  } else {
-    saved = store.upsertDevice(id, { trayHidden: !!hidden });
-  }
+ipcMain.handle('devices:set-tray-hidden', (evt, { id, hidden }) => {
+  const saved = store.upsertDevice(id, { trayHidden: !!hidden });
   if (!saved.hidden) {
     pushTray(saved);
     flyout.update(tray.list());
