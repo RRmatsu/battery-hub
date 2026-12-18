@@ -30,7 +30,7 @@ test('the LE reader asks only for the tracked devices, and a second start joins 
   if (process.platform !== 'win32') return;
   system.startWatching({ ble: ['AABBCCDDEEFF'] });
   assert.equal(bleRuns().length, 1);
-  assert.deepEqual(bleRuns()[0].args, ['--only', 'AABBCCDDEEFF']);
+  assert.deepEqual(bleRuns()[0].args, ['--only', 'AABBCCDDEEFF', '--debug']);
   // Add device's scan while the timer's read is still running: no second reader.
   const scanning = system.scan();
   assert.equal(bleRuns().length, 1);
