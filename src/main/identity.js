@@ -24,6 +24,17 @@ function identityOf(device) {
   return address(serial);
 }
 
+// Return the BLE address behind either our logical BLE route or a Windows Bluetooth
+// device route (bt:BTHENUM\\DEV_<MAC>\\...). The latter is how Windows first
+// discovers roBa, before the dedicated GATT reader has supplied split routes.
+function bleMacOfRoute(id) {
+  const text = String(id || '');
+  const direct = /^ble:([0-9a-f]{12})(?::(?:left|right))?$/i.exec(text);
+  const windows = /^bt:.*?dev_([0-9a-f]{12})\\\\/i.exec(text);
+  const match = direct || windows;
+  return match ? match[1].toUpperCase() : null;
+}
+
 const isWindowsRoute = (id) => /^(bt|ble|xinput|audio):/.test(id);
 
 // Ways to read a card, best first: a direct read beats what Windows last remembered.
@@ -96,4 +107,4 @@ function planSerialMoves(devices, live) {
   return moves;
 }
 
-module.exports = { identityOf, address, routesOf, planMerges, planReceiverMoves, planSerialMoves };
+module.exports = { identityOf, address, routesOf, bleMacOfRoute, planMerges, planReceiverMoves, planSerialMoves };
