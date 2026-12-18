@@ -43,22 +43,24 @@ function readBle(only = null) {
     if (process.platform !== 'win32' || !fs.existsSync(BLE_PROGRAM)) { resolve([]); return; }
     const args = only ? ['--only', only.join(','), '--debug'] : [];
     execFile(BLE_PROGRAM, args, { windowsHide: true, timeout: BLE_TIMEOUT_MS, encoding: 'utf8' }, (err, stdout, stderr) => {
-      // Stdout is reserved for JSON. Always record portable-test scans, including failures
-      // where the helper emitted no diagnostic marker at all.
+      // Stdout is reserved for JSON. Put diagnostics in the same battery-hub.log the
+      // portable test user already collects; do not make them hunt for a second file.
       const list = lastList(stdout);
       try {
-        const debugDir = process.env.PORTABLE_EXECUTABLE_DIR
-          ? path.join(process.env.PORTABLE_EXECUTABLE_DIR, 'BatteryHub-roBa-test-data')
-          : os.tmpdir();
         if (process.env.PORTABLE_EXECUTABLE_DIR || (stderr && stderr.includes('[roBa BLE]'))) {
+          const debugDir = process.env.PORTABLE_EXECUTABLE_DIR
+            ? path.join(process.env.PORTABLE_EXECUTABLE_DIR, 'BatteryHub-roBa-test-data')
+            : os.tmpdir();
           fs.mkdirSync(debugDir, { recursive: true });
-          fs.appendFileSync(path.join(debugDir, 'BatteryHub-roBa-ble-debug.log'),
-            new Date().toISOString() + '\\n' +
-            'args=' + JSON.stringify(args) + '\\n' +
-            'error=' + (err ? String(err.stack || err) : 'none') + '\\n' +
-            'stdout=' + String(stdout || '') + '\\n' +
-            'stderr=' + String(stderr || '') + '\\n' +
-            'parsed=' + JSON.stringify(list) + '\\n\\n', 'utf8');
+          const logFile = process.env.PORTABLE_EXECUTABLE_DIR
+            ? path.join(debugDir, 'battery-hub.log')
+            : path.join(debugDir, 'BatteryHub-roBa-battery-hub.log');
+          fs.appendFileSync(logFile,
+            '[' + new Date().toISOString() + '] [roBa BLE] args=' + JSON.stringify(args) + '\\n' +
+            '[roBa BLE] error=' + (err ? String(err.stack || err) : 'none') + '\\n' +
+            '[roBa BLE] stdout=' + String(stdout || '') + '\\n' +
+            '[roBa BLE] stderr=' + String(stderr || '') + '\\n' +
+            '[roBa BLE] parsed=' + JSON.stringify(list) + '\\n\\n', 'utf8');
         }
       } catch (_) {}
       // A device that didn't answer this time (asleep) keeps its last level until it does.
