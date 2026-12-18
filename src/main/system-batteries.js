@@ -43,19 +43,24 @@ function readBle(only = null) {
     if (process.platform !== 'win32' || !fs.existsSync(BLE_PROGRAM)) { resolve([]); return; }
     const args = only ? ['--only', only.join(','), '--debug'] : [];
     execFile(BLE_PROGRAM, args, { windowsHide: true, timeout: BLE_TIMEOUT_MS, encoding: 'utf8' }, (err, stdout, stderr) => {
-      // Keep GATT diagnostics out of stdout: stdout is reserved for the JSON records parsed below.
-      if (stderr && stderr.includes('[roBa BLE]')) {
-        try {
-          const debugDir = process.env.PORTABLE_EXECUTABLE_DIR
-            ? path.join(process.env.PORTABLE_EXECUTABLE_DIR, 'BatteryHub-roBa-test-data')
-            : os.tmpdir();
+      // Stdout is reserved for JSON. Always record portable-test scans, including failures
+      // where the helper emitted no diagnostic marker at all.
+      const list = lastList(stdout);
+      try {
+        const debugDir = process.env.PORTABLE_EXECUTABLE_DIR
+          ? path.join(process.env.PORTABLE_EXECUTABLE_DIR, 'BatteryHub-roBa-test-data')
+          : os.tmpdir();
+        if (process.env.PORTABLE_EXECUTABLE_DIR || (stderr && stderr.includes('[roBa BLE]'))) {
           fs.mkdirSync(debugDir, { recursive: true });
           fs.appendFileSync(path.join(debugDir, 'BatteryHub-roBa-ble-debug.log'),
-            new Date().toISOString() + '\n' + stderr + '\n', 'utf8');
-        } catch (_) {}
-      }
-      // Each line is the list so far, so a run stopped at the timeout still gives what it read (issue #329).
-      const list = lastList(stdout);
+            new Date().toISOString() + '\\n' +
+            'args=' + JSON.stringify(args) + '\\n' +
+            'error=' + (err ? String(err.stack || err) : 'none') + '\\n' +
+            'stdout=' + String(stdout || '') + '\\n' +
+            'stderr=' + String(stderr || '') + '\\n' +
+            'parsed=' + JSON.stringify(list) + '\\n\\n', 'utf8');
+        }
+      } catch (_) {}
       // A device that didn't answer this time (asleep) keeps its last level until it does.
       if (list) for (const d of list) ble.set(d.id, { ...d, seenAt: Date.now() });
       resolve(list || []);
