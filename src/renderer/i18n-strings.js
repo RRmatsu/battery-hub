@@ -580,12 +580,12 @@ const BH_STRINGS = {
     'Rename': 'Cambiar nombre',
     'Recalibrate': 'Volver a calibrar',
     'Hide': 'Ocultar',
-    'Hide from system tray': 'Ocultar da bandeja do sistema',
-    'Show in system tray': 'Mostrar na bandeja do sistema',
-    'Hide left from system tray': 'Ocultar o lado esquerdo da bandeja do sistema',
-    'Show left in system tray': 'Mostrar o lado esquerdo na bandeja do sistema',
-    'Hide right from system tray': 'Ocultar o lado direito da bandeja do sistema',
-    'Show right in system tray': 'Mostrar o lado direito na bandeja do sistema',
+    'Hide from system tray': 'Ocultar de la bandeja del sistema',
+    'Show in system tray': 'Mostrar en la bandeja del sistema',
+    'Hide left from system tray': 'Ocultar el lado izquierdo de la bandeja del sistema',
+    'Show left in system tray': 'Mostrar el lado izquierdo en la bandeja del sistema',
+    'Hide right from system tray': 'Ocultar el lado derecho de la bandeja del sistema',
+    'Show right in system tray': 'Mostrar el lado derecho en la bandeja del sistema',
     'Remove': 'Quitar',
     'Show': 'Mostrar',
     'Unhide': 'Mostrar',
@@ -933,6 +933,13 @@ const BH_STRINGS = {
     "Turn Battery Hub on in Windows Settings > Apps > Startup.": "请在 Windows 设置 > 应用 > 启动 中打开 Battery Hub。",
     "Open Startup settings": "打开启动设置",
     "Updates come from the Microsoft Store. Open it and check for updates.": "更新来自 Microsoft Store。请打开它并检查更新。",
+    'Hide from system tray': '在系统托盘中隐藏',
+    'Show in system tray': '在系统托盘中显示',
+    'Hide left from system tray': '在系统托盘中隐藏左侧',
+    'Show left in system tray': '在系统托盘中显示左侧',
+    'Hide right from system tray': '在系统托盘中隐藏右侧',
+    'Show right in system tray': '在系统托盘中显示右侧',
+
   },
 
   he: {
@@ -1112,6 +1119,13 @@ const BH_STRINGS = {
     "Turn Battery Hub on in Windows Settings > Apps > Startup.": "הפעילו את Battery Hub בהגדרות Windows > אפליקציות > אתחול.",
     "Open Startup settings": "פתיחת הגדרות האתחול",
     "Updates come from the Microsoft Store. Open it and check for updates.": "העדכונים מגיעים מ-Microsoft Store. פתחו אותו ובדקו אם יש עדכונים.",
+    'Hide from system tray': 'הסתר ממגש המערכת',
+    'Show in system tray': 'הצג במגש המערכת',
+    'Hide left from system tray': 'הסתר את הצד השמאלי ממגש המערכת',
+    'Show left in system tray': 'הצג את הצד השמאלי במגש המערכת',
+    'Hide right from system tray': 'הסתר את הצד הימני ממגש המערכת',
+    'Show right in system tray': 'הצג את הצד הימני במגש המערכת',
+
   },
 
   // Português do Brasil. Termos do Windows em pt-BR (Configurações, Bandeja do sistema); avisos sem
