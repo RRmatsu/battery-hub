@@ -400,7 +400,7 @@ static class Program
             if (only != null && !only.Contains(mac)) continue;
             uint node;
             if (CM_Locate_DevNodeW(out node, id, 0) != 0) continue;
-            if (!all && Read(node, BATTERY) != null) continue; // Windows already has it: the other helper lists it
+            if (!all && only == null && Read(node, BATTERY) != null) continue; // For a tracked BLE device (--only), still inspect every Battery Service: Windows may expose only the central half of a split keyboard.
             List<KeyValuePair<string, int>> levels = new List<KeyValuePair<string, int>>();
             try { levels = Levels(Convert.ToUInt64(mac, 16)); }
             catch (Exception ex) { Log("Levels failed for " + mac + ": " + ex.GetType().Name + ": " + ex.Message); }
