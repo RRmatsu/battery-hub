@@ -601,7 +601,9 @@ ipcMain.handle('support:device-report', async (evt, request) => {
 const UPDATE_FIRST_CHECK_MS = 60 * 1000;
 const UPDATE_CHECK_EVERY_MS = 6 * 60 * 60 * 1000;
 function scheduleUpdateChecks() {
-  if (!app.isPackaged || IS_STORE) return; // the Store updates its copy
+  // Portable test builds are extracted into a temporary directory and have no app-update.yml.
+  // They are test artifacts, not installed copies, so never run electron-updater for them.
+  if (!app.isPackaged || IS_STORE || process.env.PORTABLE_EXECUTABLE_DIR) return; // the Store updates its copy
   // Once an update is downloaded there is nothing more to find, and a later check that fails
   // offline would hide the Restart and install button.
   const check = () => downloadedUpdate ? null : autoUpdater.checkForUpdates().catch((e) => logLine('INFO', `updater: check failed: ${e && e.message}`));
@@ -612,6 +614,7 @@ function scheduleUpdateChecks() {
 ipcMain.handle('app:check-updates', async () => {
   if (!app.isPackaged) return { status: 'dev', version: app.getVersion() };
   if (IS_STORE) return { status: 'store', version: app.getVersion() };
+  if (process.env.PORTABLE_EXECUTABLE_DIR) return { status: 'portable', version: app.getVersion() };
   try {
     await autoUpdater.checkForUpdates(); // progress/results arrive via the 'update-event' channel
     return { status: 'checking', version: app.getVersion() };
