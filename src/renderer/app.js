@@ -365,7 +365,7 @@ function buildDeviceCard(dev) {
     const sideIcon = document.createElement('button');
     sideIcon.type = 'button';
     sideIcon.className = 'split-device-icon';
-    sideIcon.title = side === 'left' ? 'Change left-hand icon' : 'Change right-hand icon';
+    sideIcon.title = side === 'left' ? 'Change icon' : 'Change icon';
     sideIcon.setAttribute('aria-label', sideIcon.title);
     const sideIconValue = Object.prototype.hasOwnProperty.call(dev.customIconSides || {}, side)
       ? dev.customIconSides[side] : dev.customIcon;
@@ -376,7 +376,7 @@ function buildDeviceCard(dev) {
     });
     const label = document.createElement('span');
     label.className = 'split-battery-label';
-    label.textContent = side === 'left' ? 'LEFT HAND' : 'RIGHT HAND';
+    label.textContent = side === 'left' ? 'Left' : 'Right';
     const value = document.createElement('strong');
     value.className = `split-battery-value split-battery-${side}`;
     value.textContent = '…';
