@@ -99,9 +99,10 @@ test('one roBa tray switch hides or shows both hands together', () => {
     name: 'roBa (R)', capacity: 76, charging: false, offline: false,
     splitSide: 'right', trayHidden: false,
   });
-  const shown = calls.slice(shownRight);
-  assert.ok(shown.some((c) => c.includes('roBa (L): 88%')), shown.join('\\n'));
-  assert.ok(shown.some((c) => c.includes('roBa (R): 76%')), shown.join('\\n'));
+  const leftShown = calls.slice(shownLeft, shownRight);
+  const rightShown = calls.slice(shownRight);
+  assert.ok(leftShown.some((c) => c.includes('roBa (L): 88%')), leftShown.join('\\n'));
+  assert.ok(rightShown.some((c) => c.includes('roBa (R): 76%')), rightShown.join('\\n'));
 });
 
 test('split hands can use independent tray icons', () => {
