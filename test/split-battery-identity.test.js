@@ -21,7 +21,7 @@ test('ordinary BLE devices retain their existing MAC identity', () => {
 });
 
 test('Windows Bluetooth device routes supply the MAC for BLE battery polling', () => {
-  assert.equal(bleMacOfRoute('bt:BTHENUM\\\\DEV_AABBCCDDEEFF\\\\7&123456&0&BLUETOOTHDEVICE'), 'AABBCCDDEEFF');
+  assert.equal(bleMacOfRoute('bt:BTHENUM\\DEV_AABBCCDDEEFF\\7&123456&0&BLUETOOTHDEVICE'), 'AABBCCDDEEFF');
   assert.equal(bleMacOfRoute('ble:aabbccddeeff:left'), 'AABBCCDDEEFF');
   assert.equal(bleMacOfRoute('ble:aabbccddeeff:right'), 'AABBCCDDEEFF');
   assert.equal(bleMacOfRoute('usb:1234:5678'), null);
