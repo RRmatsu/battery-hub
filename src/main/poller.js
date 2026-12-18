@@ -397,6 +397,24 @@ function readWindowsRoute(route) {
   return { status: 'no-candidates', remembered: found ? found.capacity : null };
 }
 
+// Store the two Battery Services of a ZMK split keyboard independently on its single card.
+function commitSplitReading(id, side, reading, onUpdate) {
+  if (!isTracked(id) || !['left', 'right'].includes(side)) return;
+  const cfg = store.getDevices()[id] || { id };
+  const charging = reading.charging === null || reading.charging === undefined
+    ? inferCharging(`${id}:${side}`, reading.capacity)
+    : reading.charging;
+  const now = Date.now();
+  const lastReadings = {
+    ...(cfg.lastReadings || {}),
+    [side]: { ...reading, charging, at: now },
+  };
+  const patch = { lastReadings, lastReading: { ...reading, charging }, lastReadingAt: now,
+    lastError: null, failedReads: 0, online: true };
+  store.upsertDevice(id, patch);
+  onUpdate({ ...cfg, ...patch });
+}
+
 
 async function pollAllDevices(onUpdate, only = null) {
   let live = await getLiveDevices(false);
@@ -426,6 +444,33 @@ async function pollAllDevices(onUpdate, only = null) {
     const cfg = saved[id];
     if (!isTracked(id)) continue;
     const routes = routesOf(cfg);
+
+    // roBa exposes one BLE route per split half. Read both rather than stopping at the
+    // first successful route, and keep both readings on this one device card.
+    const splitRoutes = routes.map((route) => {
+      const match = /^ble:([0-9a-f]{12}):(left|right)$/i.exec(route.id);
+      return match ? { route, side: match[2].toLowerCase() } : null;
+    }).filter(Boolean);
+    if (splitRoutes.length) {
+      let gotAny = false;
+      let pending = false;
+      for (const { route, side } of splitRoutes) {
+        const result = readWindowsRoute(route);
+        if (result.status === 'pending') { pending = true; continue; }
+        if (result.status === 'ok') {
+          commitSplitReading(id, side, result.reading, onUpdate);
+          gotAny = true;
+        }
+      }
+      if (pending && !gotAny) { sawPending = true; continue; }
+      if (gotAny) continue;
+      // Do not fall through to the ordinary one-reading path for a split keyboard.
+      const current = store.getDevices()[id];
+      const patch = { lastError: 'not connected', online: false };
+      store.upsertDevice(id, patch);
+      onUpdate({ ...current, ...patch });
+      continue;
+    }
 
     // Event-driven devices (headset): a long-lived subprocess owns the connection and
     // pushes readings on its own schedule (self-manages connect/disconnect), so we just
