@@ -176,7 +176,7 @@ function pushTray(deviceState) {
             deviceType: deviceState.deviceType,
             order: (deviceState.order || 0) * 2 + (side === 'right' ? 1 : 0),
             splitSide: side,
-            trayHidden: !!deviceState.trayHidden,
+            trayHidden: !!(deviceState.trayHiddenSides && deviceState.trayHiddenSides[side]),
           });
         }
       } else {
@@ -499,8 +499,15 @@ ipcMain.handle('devices:set-alert', (evt, { id, threshold }) => {
 // Hide a device without forgetting it: the poller skips hidden devices, so this also
 // drops its tray icon and pending notification state. Unhiding restores all of it.
 // Remove only this device's taskbar icon(s), without changing polling, history or alerts.
-ipcMain.handle('devices:set-tray-hidden', (evt, { id, hidden }) => {
-  const saved = store.upsertDevice(id, { trayHidden: !!hidden });
+ipcMain.handle('devices:set-tray-hidden', (evt, { id, hidden, side }) => {
+  const current = store.getDevices()[id] || {};
+  let saved;
+  if (side === 'left' || side === 'right') {
+    const trayHiddenSides = { ...(current.trayHiddenSides || {}), [side]: !!hidden };
+    saved = store.upsertDevice(id, { trayHiddenSides });
+  } else {
+    saved = store.upsertDevice(id, { trayHidden: !!hidden });
+  }
   if (!saved.hidden) {
     pushTray(saved);
     flyout.update(tray.list());
