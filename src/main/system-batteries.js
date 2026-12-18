@@ -46,7 +46,11 @@ function readBle(only = null) {
       // Keep GATT diagnostics out of stdout: stdout is reserved for the JSON records parsed below.
       if (stderr && stderr.includes('[roBa BLE]')) {
         try {
-          fs.appendFileSync(path.join(os.tmpdir(), 'BatteryHub-roBa-ble-debug.log'),
+          const debugDir = process.env.PORTABLE_EXECUTABLE_DIR
+            ? path.join(process.env.PORTABLE_EXECUTABLE_DIR, 'BatteryHub-roBa-test-data')
+            : os.tmpdir();
+          fs.mkdirSync(debugDir, { recursive: true });
+          fs.appendFileSync(path.join(debugDir, 'BatteryHub-roBa-ble-debug.log'),
             new Date().toISOString() + '\n' + stderr + '\n', 'utf8');
         } catch (_) {}
       }
