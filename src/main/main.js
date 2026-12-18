@@ -176,6 +176,7 @@ function pushTray(deviceState) {
             deviceType: deviceState.deviceType,
             order: (deviceState.order || 0) * 2 + (side === 'right' ? 1 : 0),
             splitSide: side,
+            trayHidden: !!deviceState.trayHidden,
           });
         }
       } else {
@@ -193,6 +194,7 @@ function pushTray(deviceState) {
           customIcon: deviceState.customIcon,
           deviceType: deviceState.deviceType,
           order: deviceState.order,
+          trayHidden: !!deviceState.trayHidden,
         });
       }
       flyout.update(tray.list());
@@ -496,6 +498,16 @@ ipcMain.handle('devices:set-alert', (evt, { id, threshold }) => {
 
 // Hide a device without forgetting it: the poller skips hidden devices, so this also
 // drops its tray icon and pending notification state. Unhiding restores all of it.
+// Remove only this device's taskbar icon(s), without changing polling, history or alerts.
+ipcMain.handle('devices:set-tray-hidden', (evt, { id, hidden }) => {
+  const saved = store.upsertDevice(id, { trayHidden: !!hidden });
+  if (!saved.hidden) {
+    pushTray(saved);
+    flyout.update(tray.list());
+  }
+  return saved;
+});
+
 ipcMain.handle('devices:set-hidden', (evt, { id, hidden }) => {
   const saved = store.upsertDevice(id, { hidden: !!hidden });
   if (hidden) {
