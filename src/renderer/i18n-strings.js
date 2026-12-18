@@ -18,6 +18,8 @@ const BH_STRINGS = {
     "Rename": "名前を変更",
     "Recalibrate": "再調整",
     "Hide": "非表示",
+    "Hide from system tray": "タスクトレイに表示しない",
+    "Show in system tray": "タスクトレイに表示する",
     "Remove": "削除",
     "Show": "表示",
     "Unhide": "再表示",
