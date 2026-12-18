@@ -99,6 +99,12 @@ async function applyLoginItem() {
   const startMinimized = !!store.getSetting('startMinimized');
   app.setLoginItemSettings({
     openAtLogin,
+    // In electron-builder portable mode, process.execPath points into a temporary
+    // extraction directory. Register the original portable launcher instead so the
+    // Windows startup entry remains valid after the app exits.
+    ...(process.env.PORTABLE_EXECUTABLE_FILE
+      ? { path: process.env.PORTABLE_EXECUTABLE_FILE }
+      : {}),
     // Run from source (electron.exe), Windows must also be told which app folder to open.
     args: [...(app.isPackaged ? [] : [app.getAppPath()]), ...(startMinimized ? ['--hidden'] : [])],
   });
