@@ -160,7 +160,7 @@ function ordered() {
     ? (a.order ?? 1e9) - (b.order ?? 1e9)
     : urgencyCompare(asCard(a), asCard(b))) || (idA < idB ? -1 : idA > idB ? 1 : 0));
 }
-const isShown = (info) => !info.offline && info.capacity != null;
+const isShown = (info) => !info.trayHidden && !info.offline && info.capacity != null;
 
 function render() {
   if (!active) return;
@@ -437,6 +437,6 @@ function hideAll() {
 }
 
 // Every device, in the cards' order (the flyout lists them all, connected or not).
-const list = () => ordered().map(([, info]) => info);
+const list = () => ordered().map(([, info]) => info).filter((info) => !info.trayHidden);
 
 module.exports = { setHandlers, setMode, setShowType, setSortMode, setOrders, setDeviceIcon, updateDevice, removeDevice, sync, start, hideAll, list, watchTaskbarTheme, parseLightTaskbar, imageFile, guidFor };
