@@ -11,6 +11,7 @@ contextBridge.exposeInMainWorld('batteryHub', {
   setDeviceAlert: (id, threshold) => ipcRenderer.invoke('devices:set-alert', { id, threshold }),
   setDeviceStaleAlert: (id, days) => ipcRenderer.invoke('devices:set-stale-alert', { id, days }),
   setDeviceHidden: (id, hidden) => ipcRenderer.invoke('devices:set-hidden', { id, hidden }),
+  setDeviceTrayHidden: (id, hidden, side = null) => ipcRenderer.invoke('devices:set-tray-hidden', { id, hidden, side }),
   reorderDevices: (ids) => ipcRenderer.invoke('devices:reorder', ids),
   capture: (id) => ipcRenderer.invoke('devices:capture', id),
   cancelCapture: () => ipcRenderer.invoke('devices:cancel-capture'),

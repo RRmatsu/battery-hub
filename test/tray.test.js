@@ -71,3 +71,20 @@ test('roBa split halves render as two independent tray icons, including in list 
   assert.ok(calls.filter((c) => c.startsWith('tip:')).some((c) => c.includes('roBa (L): 88%')));
   assert.ok(calls.filter((c) => c.startsWith('tip:')).some((c) => c.includes('roBa (R): 76%')));
 });
+
+
+test('split tray visibility can hide either half without hiding the other', () => {
+  tray.setMode('perDevice');
+  const before = calls.length;
+  tray.updateDevice('roBa::left', {
+    name: 'roBa (L)', capacity: 88, charging: false, offline: false,
+    splitSide: 'left', trayHidden: true,
+  });
+  tray.updateDevice('roBa::right', {
+    name: 'roBa (R)', capacity: 76, charging: false, offline: false,
+    splitSide: 'right', trayHidden: false,
+  });
+  const updates = calls.slice(before);
+  assert.ok(updates.some((c) => c.includes('roBa (R): 76%')), updates.join('\\n'));
+  assert.ok(!updates.some((c) => c.includes('roBa (L): 88%')), updates.join('\\n'));
+});

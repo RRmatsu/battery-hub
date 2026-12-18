@@ -331,6 +331,32 @@ function buildDeviceCard(dev) {
     await window.batteryHub.setDeviceHidden(dev.id, !dev.hidden);
     refreshDashboard();
   });
+  // Tray visibility is independent of hiding the device: monitoring and alerts continue.
+  const isSplitTray = !!(dev.lastReadings && (dev.lastReadings.left || dev.lastReadings.right));
+  trayBtn.hidden = isSplitTray;
+  if (!isSplitTray) {
+    trayBtn.textContent = dev.trayHidden ? 'Show in system tray' : 'Hide from system tray';
+    trayBtn.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      dropdown.hidden = true;
+      await window.batteryHub.setDeviceTrayHidden(dev.id, !dev.trayHidden);
+      refreshDashboard();
+    });
+  }
+  el.querySelectorAll('.menu-tray-side').forEach((btn) => {
+    const side = btn.dataset.side;
+    const sideHidden = !!(dev.trayHiddenSides && dev.trayHiddenSides[side]);
+    btn.hidden = !isSplitTray;
+    btn.textContent = sideHidden
+      ? (side === 'left' ? 'Show left in system tray' : 'Show right in system tray')
+      : (side === 'left' ? 'Hide left from system tray' : 'Hide right from system tray');
+    btn.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      dropdown.hidden = true;
+      await window.batteryHub.setDeviceTrayHidden(dev.id, !sideHidden, side);
+      refreshDashboard();
+    });
+  });
   el.querySelector('.menu-remove').addEventListener('click', async (e) => {
     e.stopPropagation();
     await window.batteryHub.removeDevice(dev.id);
