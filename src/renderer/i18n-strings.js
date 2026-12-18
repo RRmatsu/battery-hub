@@ -18,6 +18,7 @@ const BH_STRINGS = {
     "Rename": "名前を変更",
     "Recalibrate": "再調整",
     "Hide": "非表示",
+    "System tray": "タスクトレイ",
     "Hide from system tray": "タスクトレイに表示しない",
     "Show in system tray": "タスクトレイに表示する",
     "Hide left from system tray": "左をタスクトレイに表示しない",

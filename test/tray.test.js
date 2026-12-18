@@ -73,18 +73,49 @@ test('roBa split halves render as two independent tray icons, including in list 
 });
 
 
-test('split tray visibility can hide either half without hiding the other', () => {
+test('one roBa tray switch hides or shows both hands together', () => {
   tray.setMode('perDevice');
-  const before = calls.length;
+  tray.removeDevice('roBa');
+  const beforeLeft = calls.length;
   tray.updateDevice('roBa::left', {
     name: 'roBa (L)', capacity: 88, charging: false, offline: false,
     splitSide: 'left', trayHidden: true,
   });
+  const beforeRight = calls.length;
+  tray.updateDevice('roBa::right', {
+    name: 'roBa (R)', capacity: 76, charging: false, offline: false,
+    splitSide: 'right', trayHidden: true,
+  });
+  const hidden = calls.slice(beforeRight);
+  assert.ok(!hidden.some((c) => c.includes('roBa (L): 88%')), hidden.join('\\n'));
+  assert.ok(!hidden.some((c) => c.includes('roBa (R): 76%')), hidden.join('\\n'));
+  const shownLeft = calls.length;
+  tray.updateDevice('roBa::left', {
+    name: 'roBa (L)', capacity: 88, charging: false, offline: false,
+    splitSide: 'left', trayHidden: false,
+  });
+  const shownRight = calls.length;
   tray.updateDevice('roBa::right', {
     name: 'roBa (R)', capacity: 76, charging: false, offline: false,
     splitSide: 'right', trayHidden: false,
   });
-  const updates = calls.slice(before);
-  assert.ok(updates.some((c) => c.includes('roBa (R): 76%')), updates.join('\\n'));
-  assert.ok(!updates.some((c) => c.includes('roBa (L): 88%')), updates.join('\\n'));
+  const leftShown = calls.slice(shownLeft, shownRight);
+  const rightShown = calls.slice(shownRight);
+  assert.ok(leftShown.some((c) => c.includes('roBa (L): 88%')), leftShown.join('\\n'));
+  assert.ok(rightShown.some((c) => c.includes('roBa (R): 76%')), rightShown.join('\\n'));
+});
+
+test('split hands can use independent tray icons', () => {
+  tray.setMode('perDevice');
+  tray.setShowType(true);
+  tray.updateDevice('roBa::left', {
+    name: 'roBa (L)', capacity: 88, charging: false, offline: false,
+    splitSide: 'left', customIcon: 'mouse',
+  });
+  tray.updateDevice('roBa::right', {
+    name: 'roBa (R)', capacity: 76, charging: false, offline: false,
+    splitSide: 'right', customIcon: 'keyboard',
+  });
+  assert.ok(paths.some((p) => /tray-mouse-90\.png$/.test(p)), paths.join(', '));
+  assert.ok(paths.some((p) => /tray-keyboard-75\.png$/.test(p)), paths.join(', '));
 });

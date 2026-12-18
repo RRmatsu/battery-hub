@@ -7,7 +7,7 @@ contextBridge.exposeInMainWorld('batteryHub', {
   addDevice: (payload) => ipcRenderer.invoke('devices:add', payload),
   removeDevice: (id) => ipcRenderer.invoke('devices:remove', id),
   renameDevice: (id, name) => ipcRenderer.invoke('devices:rename', { id, name }),
-  setDeviceIcon: (id, icon) => ipcRenderer.invoke('devices:set-icon', { id, icon }),
+  setDeviceIcon: (id, icon, side = null) => ipcRenderer.invoke('devices:set-icon', { id, icon, side }),
   setDeviceAlert: (id, threshold) => ipcRenderer.invoke('devices:set-alert', { id, threshold }),
   setDeviceStaleAlert: (id, days) => ipcRenderer.invoke('devices:set-stale-alert', { id, days }),
   setDeviceHidden: (id, hidden) => ipcRenderer.invoke('devices:set-hidden', { id, hidden }),
