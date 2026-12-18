@@ -75,28 +75,31 @@ test('roBa split halves render as two independent tray icons, including in list 
 
 test('one roBa tray switch hides or shows both hands together', () => {
   tray.setMode('perDevice');
-  const before = calls.length;
+  tray.removeDevice('roBa');
+  const beforeLeft = calls.length;
   tray.updateDevice('roBa::left', {
     name: 'roBa (L)', capacity: 88, charging: false, offline: false,
     splitSide: 'left', trayHidden: true,
   });
+  const beforeRight = calls.length;
   tray.updateDevice('roBa::right', {
     name: 'roBa (R)', capacity: 76, charging: false, offline: false,
     splitSide: 'right', trayHidden: true,
   });
-  const hidden = calls.slice(before);
+  const hidden = calls.slice(beforeRight);
   assert.ok(!hidden.some((c) => c.includes('roBa (L): 88%')), hidden.join('\\n'));
   assert.ok(!hidden.some((c) => c.includes('roBa (R): 76%')), hidden.join('\\n'));
-  const shownAt = calls.length;
+  const shownLeft = calls.length;
   tray.updateDevice('roBa::left', {
     name: 'roBa (L)', capacity: 88, charging: false, offline: false,
     splitSide: 'left', trayHidden: false,
   });
+  const shownRight = calls.length;
   tray.updateDevice('roBa::right', {
     name: 'roBa (R)', capacity: 76, charging: false, offline: false,
     splitSide: 'right', trayHidden: false,
   });
-  const shown = calls.slice(shownAt);
+  const shown = calls.slice(shownRight);
   assert.ok(shown.some((c) => c.includes('roBa (L): 88%')), shown.join('\\n'));
   assert.ok(shown.some((c) => c.includes('roBa (R): 76%')), shown.join('\\n'));
 });
