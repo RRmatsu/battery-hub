@@ -34,7 +34,16 @@ const bloody = require('./bloody');
 const darmoshark = require('./darmoshark');
 const zowie = require('./zowie');
 const turtleBeach = require('./turtle-beach');
-const corsairNxp = require('./corsair-nxp');
+// A missing optional driver file must not prevent the whole app from starting. This also
+// keeps a portable build usable if Windows security software removes that one driver file.
+let corsairNxp;
+try {
+  corsairNxp = require('./corsair-nxp');
+} catch (error) {
+  if (error.code !== 'MODULE_NOT_FOUND' || !String(error.message).includes('./corsair-nxp')) throw error;
+  console.error('[Battery Hub] Corsair NXP driver unavailable:', error.message);
+  corsairNxp = { id: 'corsair-nxp', matches: () => false };
+}
 const nintendo = require('./nintendo');
 const controllers = require('./controllers');
 const generic = require('./generic');
