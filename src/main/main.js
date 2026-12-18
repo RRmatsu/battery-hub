@@ -365,7 +365,20 @@ app.whenReady().then(() => {
     }
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('devices-changed');
   });
-  poller.start(broadcast);
+  // Let the window/tray finish appearing before the first native HID/Bluetooth scan.
+  // The fallback also covers a minimized startup where no visible window is created.
+  let initialPollStarted = false;
+  const startInitialPoll = () => {
+    if (initialPollStarted) return;
+    initialPollStarted = true;
+    clearTimeout(initialPollFallback);
+    poller.start(broadcast);
+  };
+  const initialPollFallback = setTimeout(startInitialPoll, 2500);
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.once('ready-to-show', startInitialPoll);
+    mainWindow.webContents.once('did-finish-load', startInitialPoll);
+  }
   // Windows says when a HID device comes or goes: a device on its charging cable shows in seconds.
   usbWatch.start(() => poller.onUsbChange());
   // A device with no reading sends no updates, so its old reading alert is checked on a clock.
