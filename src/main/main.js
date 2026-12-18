@@ -150,21 +150,45 @@ function pushTray(deviceState) {
   if (store.getSetting('trayEnabled')) {
     const reading = deviceState.lastReading;
     try {
-      tray.updateDevice(deviceState.id, {
-        name: deviceState.customName || deviceState.product || 'Device',
-        capacity: reading ? reading.capacity : null,
-        charging: !!(reading && reading.charging) && deviceState.online !== false,
-        // roBa's two split-half readings belong to one device card; pass both to the tray.
-        lastReadings: deviceState.lastReadings || null,
-        offline: deviceState.online === false,
-        offLabel: offLabel(deviceState),
-        readAt: deviceState.lastReadingAt || null,
-        product: deviceState.product,
-        driverId: deviceState.driverId,
-        customIcon: deviceState.customIcon,
-        deviceType: deviceState.deviceType,
-        order: deviceState.order,
-      });
+      const baseName = deviceState.customName || deviceState.product || 'Device';
+      const split = deviceState.lastReadings;
+      if (split && (split.left || split.right)) {
+        // roBa is one Battery Hub device, but its two halves get independent Windows tray icons.
+        tray.removeDevice(deviceState.id);
+        for (const side of ['left', 'right']) {
+          const readingForSide = split[side];
+          tray.updateDevice(`${deviceState.id}::${side}`, {
+            name: `${baseName} (${side === 'left' ? 'L' : 'R'})`,
+            capacity: readingForSide ? readingForSide.capacity : null,
+            charging: !!(readingForSide && readingForSide.charging) && deviceState.online !== false,
+            offline: deviceState.online === false || !readingForSide,
+            offLabel: offLabel(deviceState),
+            readAt: readingForSide ? readingForSide.at : null,
+            product: deviceState.product,
+            driverId: deviceState.driverId,
+            customIcon: deviceState.customIcon,
+            deviceType: deviceState.deviceType,
+            order: (deviceState.order || 0) * 2 + (side === 'right' ? 1 : 0),
+            splitSide: side,
+          });
+        }
+      } else {
+        tray.removeDevice(`${deviceState.id}::left`);
+        tray.removeDevice(`${deviceState.id}::right`);
+        tray.updateDevice(deviceState.id, {
+          name: baseName,
+          capacity: reading ? reading.capacity : null,
+          charging: !!(reading && reading.charging) && deviceState.online !== false,
+          offline: deviceState.online === false,
+          offLabel: offLabel(deviceState),
+          readAt: deviceState.lastReadingAt || null,
+          product: deviceState.product,
+          driverId: deviceState.driverId,
+          customIcon: deviceState.customIcon,
+          deviceType: deviceState.deviceType,
+          order: deviceState.order,
+        });
+      }
       flyout.update(tray.list());
     } catch (e) { logLine('ERROR', `tray update failed: ${e && e.stack || e}`); }
   }
