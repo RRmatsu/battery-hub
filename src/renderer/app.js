@@ -331,6 +331,15 @@ function buildDeviceCard(dev) {
     await window.batteryHub.setDeviceHidden(dev.id, !dev.hidden);
     refreshDashboard();
   });
+  // Tray visibility is independent of hiding the device: monitoring and alerts continue.
+  const trayBtn = el.querySelector('.menu-tray');
+  trayBtn.textContent = dev.trayHidden ? 'Show in system tray' : 'Hide from system tray';
+  trayBtn.addEventListener('click', async (e) => {
+    e.stopPropagation();
+    dropdown.hidden = true;
+    await window.batteryHub.setDeviceTrayHidden(dev.id, !dev.trayHidden);
+    refreshDashboard();
+  });
   el.querySelector('.menu-remove').addEventListener('click', async (e) => {
     e.stopPropagation();
     await window.batteryHub.removeDevice(dev.id);
