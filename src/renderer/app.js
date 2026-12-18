@@ -284,7 +284,6 @@ function buildDeviceCard(dev) {
   const menuBtn = el.querySelector('.menu-btn');
   const dropdown = el.querySelector('.menu-dropdown');
   const recalBtn = el.querySelector('.menu-recalibrate');
-  const trayBtn = el.querySelector('.menu-tray');
   // A hand-calibrated (generic) device is recalibrated. A supported one can be set up with a scan
   // too: its Add device row only offers Add, and when its built-in reading fails, the scan is how its
   // owner sends the bytes that fix it (issue #92). Windows-read devices have nothing to scan.
@@ -332,32 +331,23 @@ function buildDeviceCard(dev) {
     await window.batteryHub.setDeviceHidden(dev.id, !dev.hidden);
     refreshDashboard();
   });
-  // Tray visibility is independent of hiding the device: monitoring and alerts continue.
+  // The tray switch lives on the card; turning it off never stops polling or notifications.
   const isSplitTray = !!(dev.lastReadings && (dev.lastReadings.left || dev.lastReadings.right));
-  trayBtn.hidden = isSplitTray;
-  if (!isSplitTray) {
-    trayBtn.textContent = dev.trayHidden ? 'Show in system tray' : 'Hide from system tray';
-    trayBtn.addEventListener('click', async (e) => {
-      e.stopPropagation();
-      dropdown.hidden = true;
-      await window.batteryHub.setDeviceTrayHidden(dev.id, !dev.trayHidden);
-      refreshDashboard();
-    });
-  }
-  el.querySelectorAll('.menu-tray-side').forEach((btn) => {
-    const side = btn.dataset.side;
-    const sideHidden = !!(dev.trayHiddenSides && dev.trayHiddenSides[side]);
-    btn.hidden = !isSplitTray;
-    btn.textContent = sideHidden
-      ? (side === 'left' ? 'Show left in system tray' : 'Show right in system tray')
-      : (side === 'left' ? 'Hide left from system tray' : 'Hide right from system tray');
-    btn.addEventListener('click', async (e) => {
-      e.stopPropagation();
-      dropdown.hidden = true;
-      await window.batteryHub.setDeviceTrayHidden(dev.id, !sideHidden, side);
-      refreshDashboard();
-    });
+  const trayToggle = el.querySelector('.card-tray-toggle');
+  const reflectTrayToggle = () => {
+    const shown = !dev.trayHidden;
+    trayToggle.classList.toggle('on', shown);
+    trayToggle.setAttribute('aria-checked', String(shown));
+    trayToggle.title = shown ? 'Hide from system tray' : 'Show in system tray';
+  };
+  reflectTrayToggle();
+  trayToggle.addEventListener('click', async (e) => {
+    e.stopPropagation();
+    dev.trayHidden = !dev.trayHidden;
+    reflectTrayToggle();
+    await window.batteryHub.setDeviceTrayHidden(dev.id, dev.trayHidden);
   });
+  if (isSplitTray) el.classList.add('is-split-device');
   el.querySelector('.menu-remove').addEventListener('click', async (e) => {
     e.stopPropagation();
     await window.batteryHub.removeDevice(dev.id);
@@ -372,13 +362,25 @@ function buildDeviceCard(dev) {
   for (const side of ['left', 'right']) {
     const item = document.createElement('div');
     item.className = 'split-battery-item';
+    const sideIcon = document.createElement('button');
+    sideIcon.type = 'button';
+    sideIcon.className = 'split-device-icon';
+    sideIcon.title = side === 'left' ? 'Change left-hand icon' : 'Change right-hand icon';
+    sideIcon.setAttribute('aria-label', sideIcon.title);
+    const sideIconValue = Object.prototype.hasOwnProperty.call(dev.customIconSides || {}, side)
+      ? dev.customIconSides[side] : dev.customIcon;
+    paintDeviceIcon(sideIcon, { ...dev, customIcon: sideIconValue });
+    sideIcon.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openIconPicker(card, dev, side);
+    });
     const label = document.createElement('span');
     label.className = 'split-battery-label';
-    label.textContent = side === 'left' ? 'LEFT' : 'RIGHT';
+    label.textContent = side === 'left' ? 'LEFT HAND' : 'RIGHT HAND';
     const value = document.createElement('strong');
     value.className = `split-battery-value split-battery-${side}`;
     value.textContent = '…';
-    item.append(label, value);
+    item.append(sideIcon, label, value);
     splitWrap.appendChild(item);
   }
   el.querySelector('.gauge-wrap').insertAdjacentElement('afterend', splitWrap);
@@ -842,8 +844,12 @@ function startRename(card, dev) {
 // Picking one stores a customIcon override; "Auto" clears it and falls back to the automatic icon (deviceIconName).
 const ICON_CHOICES = [['mouse', 'Mouse'], ['keyboard', 'Keyboard'], ['headset', 'Headset'], ['mic', 'Microphone'], ['speaker', 'Speaker'], ['camera', 'Camera'], ['controller', 'Controller'], ['pen', 'Pen']];
 
-function openIconPicker(card, dev) {
+function openIconPicker(card, dev, side = null) {
   document.querySelectorAll('.icon-picker').forEach((p) => p.remove()); // one at a time
+  const selectedIcon = side
+    ? (Object.prototype.hasOwnProperty.call(dev.customIconSides || {}, side) ? dev.customIconSides[side] : dev.customIcon)
+    : dev.customIcon;
+  const iconDevice = { ...dev, customIcon: selectedIcon };
 
   const pop = document.createElement('div');
   pop.className = 'icon-picker';
@@ -856,8 +862,8 @@ function openIconPicker(card, dev) {
   const auto = document.createElement('button');
   auto.className = 'icon-picker-auto';
   auto.textContent = 'Auto';
-  if (!dev.customIcon) auto.classList.add('selected');
-  auto.addEventListener('click', () => applyDeviceIcon(card, dev, null, pop));
+  if (!selectedIcon) auto.classList.add('selected');
+  auto.addEventListener('click', () => applyDeviceIcon(card, dev, null, pop, side));
   head.append(title, auto);
 
   const grid = document.createElement('div');
@@ -868,8 +874,8 @@ function openIconPicker(card, dev) {
     b.title = label;
     b.setAttribute('aria-label', label);
     b.innerHTML = iconSvg(name);
-    if (dev.customIcon && deviceIconName(dev) === name) b.classList.add('selected');
-    b.addEventListener('click', () => applyDeviceIcon(card, dev, name, pop));
+    if (selectedIcon && deviceIconName(iconDevice) === name) b.classList.add('selected');
+    b.addEventListener('click', () => applyDeviceIcon(card, dev, name, pop, side));
     grid.appendChild(b);
   }
 
@@ -885,11 +891,17 @@ function openIconPicker(card, dev) {
   }, 0);
 }
 
-async function applyDeviceIcon(card, dev, icon, pop) {
-  dev.customIcon = icon || null;
-  paintDeviceIcon(card.el.querySelector('.device-type-icon'), dev);
+async function applyDeviceIcon(card, dev, icon, pop, side = null) {
+  if (side) {
+    dev.customIconSides = { ...(dev.customIconSides || {}), [side]: icon || null };
+    const sideButton = card.splitWrap.querySelector(`.split-battery-${side}`).parentElement.querySelector('.split-device-icon');
+    paintDeviceIcon(sideButton, { ...dev, customIcon: icon || null });
+  } else {
+    dev.customIcon = icon || null;
+    paintDeviceIcon(card.el.querySelector('.device-type-icon'), dev);
+  }
   if (pop) pop.remove();
-  await window.batteryHub.setDeviceIcon(dev.id, dev.customIcon);
+  await window.batteryHub.setDeviceIcon(dev.id, icon || null, side);
 }
 
 // ---------- settings ----------
