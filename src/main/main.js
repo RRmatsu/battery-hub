@@ -454,7 +454,7 @@ ipcMain.handle('devices:list-live', async () => {
     .sort((a, b) => Number(!!b.suggestedDriver) - Number(!!a.suggestedDriver));
 });
 
-const CUSTOM_IMAGE_DIR = path.join(app.getPath('userData'), 'custom-icons');
+
 function customImagePath(id) {
   if (typeof id !== 'string' || !/^[a-f0-9-]{36}$/.test(id)) return null;
   for (const ext of ['.png', '.jpg', '.webp']) {
