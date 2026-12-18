@@ -440,6 +440,51 @@ ipcMain.handle('devices:list-live', async () => {
     .sort((a, b) => Number(!!b.suggestedDriver) - Number(!!a.suggestedDriver));
 });
 
+const CUSTOM_IMAGE_DIR = path.join(app.getPath('userData'), 'custom-icons');
+function customImagePath(id) {
+  if (typeof id !== 'string' || !/^[a-f0-9-]{36}$/.test(id)) return null;
+  for (const ext of ['.png', '.jpg', '.webp']) {
+    const file = path.join(CUSTOM_IMAGE_DIR, id + ext);
+    if (fs.existsSync(file)) return file;
+  }
+  return null;
+}
+ipcMain.handle('images:list', () => {
+  fs.mkdirSync(CUSTOM_IMAGE_DIR, { recursive: true });
+  return fs.readdirSync(CUSTOM_IMAGE_DIR).filter((f) => /\.(png|jpg|webp)$/i.test(f)).map((file) => {
+    const id = path.parse(file).name;
+    const full = path.join(CUSTOM_IMAGE_DIR, file);
+    const ext = path.extname(file).toLowerCase();
+    const mime = ext === '.png' ? 'image/png' : ext === '.webp' ? 'image/webp' : 'image/jpeg';
+    return { id, name: file.replace(/^[a-f0-9-]{36}_?/, ''), dataUrl: 'data:' + mime + ';base64,' + fs.readFileSync(full).toString('base64') };
+  });
+});
+ipcMain.handle('images:add', async () => {
+  const result = await dialog.showOpenDialog(mainWindow || undefined, {
+    title: 'Add device icon image',
+    properties: ['openFile'],
+    filters: [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'webp'] }],
+  });
+  if (result.canceled || !result.filePaths[0]) return null;
+  const source = result.filePaths[0];
+  const ext = path.extname(source).toLowerCase();
+  if (!['.png', '.jpg', '.jpeg', '.webp'].includes(ext)) throw new Error('Unsupported image format');
+  const stat = fs.statSync(source);
+  if (stat.size > 5 * 1024 * 1024) throw new Error('Image must be 5 MB or smaller');
+  fs.mkdirSync(CUSTOM_IMAGE_DIR, { recursive: true });
+  const id = require('crypto').randomUUID();
+  const normalizedExt = ext === '.jpeg' ? '.jpg' : ext;
+  const target = path.join(CUSTOM_IMAGE_DIR, id + normalizedExt);
+  fs.copyFileSync(source, target);
+  return { id, name: path.basename(source), path: target };
+});
+ipcMain.handle('images:remove', (evt, id) => {
+  const target = customImagePath(id);
+  if (!target) return false;
+  fs.unlinkSync(target);
+  return true;
+});
+
 ipcMain.handle('devices:list-saved', () => store.getDevices());
 
 ipcMain.handle('devices:add', (evt, { id, driverId, profile, product, manufacturer, deviceType }) => {
