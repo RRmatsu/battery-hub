@@ -112,6 +112,6 @@ test('split hands can use independent tray icons', () => {
     name: 'roBa (R)', capacity: 76, charging: false, offline: false,
     splitSide: 'right', customIcon: 'keyboard',
   });
-  assert.ok(paths.some((p) => /tray-mouse-90\\.png$/.test(p)), paths.join(', '));
-  assert.ok(paths.some((p) => /tray-keyboard-75\\.png$/.test(p)), paths.join(', '));
+  assert.ok(paths.some((p) => /tray-mouse-90\.png$/.test(p)), paths.join(', '));
+  assert.ok(paths.some((p) => /tray-keyboard-75\.png$/.test(p)), paths.join(', '));
 });
