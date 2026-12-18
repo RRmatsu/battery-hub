@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, nativeTheme, Menu, shell, net, Notification, dialog } = require('electron');
+const { app, BrowserWindow, ipcMain, nativeTheme, Menu, shell, net, Notification, dialog, nativeImage } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
@@ -472,7 +472,7 @@ ipcMain.handle('images:list', () => {
     const full = path.join(CUSTOM_IMAGE_DIR, file);
     const ext = path.extname(file).toLowerCase();
     const mime = ext === '.png' ? 'image/png' : ext === '.webp' ? 'image/webp' : 'image/jpeg';
-    return { id, name: file.replace(/^[a-f0-9-]{36}_?/, ''), dataUrl: 'data:' + mime + ';base64,' + fs.readFileSync(full).toString('base64') };
+    return { id, name: fs.existsSync(full + '.name') ? fs.readFileSync(full + '.name', 'utf8') : file, dataUrl: 'data:' + mime + ';base64,' + fs.readFileSync(full).toString('base64') };
   });
 });
 ipcMain.handle('images:add', async () => {
@@ -487,17 +487,20 @@ ipcMain.handle('images:add', async () => {
   if (!['.png', '.jpg', '.jpeg', '.webp'].includes(ext)) throw new Error('Unsupported image format');
   const stat = fs.statSync(source);
   if (stat.size > 5 * 1024 * 1024) throw new Error('Image must be 5 MB or smaller');
+  if (nativeImage.createFromPath(source).isEmpty()) throw new Error('The selected file is not a readable image');
   fs.mkdirSync(CUSTOM_IMAGE_DIR, { recursive: true });
   const id = require('crypto').randomUUID();
   const normalizedExt = ext === '.jpeg' ? '.jpg' : ext;
   const target = path.join(CUSTOM_IMAGE_DIR, id + normalizedExt);
   fs.copyFileSync(source, target);
+  fs.writeFileSync(target + '.name', path.basename(source), 'utf8');
   return { id, name: path.basename(source), path: target };
 });
 ipcMain.handle('images:remove', (evt, id) => {
   const target = customImagePath(id);
   if (!target) return false;
   fs.unlinkSync(target);
+  try { fs.unlinkSync(target + '.name'); } catch (_) {}
   return true;
 });
 
