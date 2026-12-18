@@ -391,7 +391,9 @@ function isClaimed(device) {
 
 // Windows-reported batteries come from a watcher that keeps running.
 function readWindowsRoute(route) {
-  if (!system.hasScanned()) return { status: 'pending' };
+  // BLE readings come from the dedicated GATT reader, not the Windows battery watcher.
+  // Do not hold them behind hasScanned(): that flag is only set by the Windows watcher.
+  if (!route.id.startsWith('ble:') && !system.hasScanned()) return { status: 'pending' };
   const found = system.get(route.id);
   if (found && found.connected) return { status: 'ok', reading: { capacity: found.capacity, charging: typeof found.charging === 'boolean' ? found.charging : null } };
   return { status: 'no-candidates', remembered: found ? found.capacity : null };
