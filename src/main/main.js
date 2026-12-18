@@ -67,8 +67,8 @@ const { offLabel } = require('../renderer/estimate'); // shared with the window,
 const ICON = path.join(__dirname, '..', '..', 'assets', 'icon.png');
 const CUSTOM_IMAGE_DIR = path.join(app.getPath('userData'), 'custom-icons');
 function customImagePath(icon) {
-  if (typeof icon !== 'string' || !icon.startsWith('custom:')) return null;
-  const id = icon.slice(7);
+  if (typeof icon !== 'string') return null;
+  const id = icon.startsWith('custom:') ? icon.slice(7) : icon;
   if (!/^[a-f0-9-]{36}$/.test(id)) return null;
   for (const ext of ['.png', '.jpg', '.webp']) {
     const file = path.join(CUSTOM_IMAGE_DIR, id + ext);
@@ -455,16 +455,6 @@ ipcMain.handle('devices:list-live', async () => {
 });
 
 
-function customImagePath(id) {
-  if (typeof id !== 'string') return null;
-  if (id.startsWith('custom:')) id = id.slice(7);
-  if (!/^[a-f0-9-]{36}$/.test(id)) return null;
-  for (const ext of ['.png', '.jpg', '.webp']) {
-    const file = path.join(CUSTOM_IMAGE_DIR, id + ext);
-    if (fs.existsSync(file)) return file;
-  }
-  return null;
-}
 ipcMain.handle('images:list', () => {
   fs.mkdirSync(CUSTOM_IMAGE_DIR, { recursive: true });
   return fs.readdirSync(CUSTOM_IMAGE_DIR).filter((f) => /\.(png|jpg|webp)$/i.test(f)).map((file) => {
