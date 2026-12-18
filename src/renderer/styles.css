@@ -305,6 +305,10 @@ html, body {
    The box stays in layout so the drop-gap shows. */
 .device-card:active:not(:has(button:active, .device-type-icon:active, .menu-dropdown:active)) { transform: scale(0.985); }
 .device-card.dragging { visibility: hidden; animation: none; }
+.device-card.is-split-device { grid-column: span 2; }
+@media (max-width: 430px) {
+  .device-card.is-split-device { grid-column: span 1; }
+}
 
 .menu-btn { position: absolute; top: 6px; right: 6px; z-index: 3; }
 .icon-btn {
@@ -847,22 +851,55 @@ body.reduce-motion .nav-item:active {
 body.reduce-motion .device-card::after { display: none; } /* no cursor-tracked glare */
 
 
-/* Two independent battery readings on one ZMK split-keyboard card. */
+/* Two independent hands inside one wide split-keyboard device card. */
+.device-card.is-split-device .card-main { justify-content: center; }
+.device-card.is-split-device .device-type-icon { display: none; }
 .split-battery-levels {
   display: flex;
-  align-items: center;
+  align-items: stretch;
   justify-content: center;
-  gap: 28px;
-  min-height: 112px;
+  gap: 16px;
+  min-height: 126px;
   padding: 12px 8px;
 }
 .split-battery-item {
   display: flex;
+  flex: 1;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 8px;
   min-width: 72px;
+  padding: 10px 12px;
+  border-radius: var(--radius-lg);
+  background: var(--hover-fill);
+  box-shadow: inset 0 0 0 1px var(--glass-edge-soft);
 }
+.split-device-icon {
+  width: 42px; height: 42px;
+  display: flex; align-items: center; justify-content: center;
+  border: 0; border-radius: 12px;
+  color: var(--text);
+  background: var(--panel-bg);
+  cursor: pointer;
+}
+.split-device-icon svg { width: 25px; height: 25px; }
+.split-device-icon:hover { background: var(--panel-hover-bg); }
+.card-tray-setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 9px 4px 0;
+  border-top: 1px solid var(--glass-edge-soft);
+}
+.card-tray-label {
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 550;
+}
+.card-tray-toggle { flex: 0 0 auto; }
 .split-battery-label {
   color: var(--text-secondary);
   font-size: 10px;
