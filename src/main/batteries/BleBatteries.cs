@@ -102,42 +102,76 @@ static class Program
     static List<KeyValuePair<string, int>> Levels(ulong address)
     {
         var levels = new List<KeyValuePair<string, int>>();
+        string stage = "start";
         Log("BLE address=" + address.ToString("X12"));
-        using (var device = Wait(BluetoothLEDevice.FromBluetoothAddressAsync(address), 3000))
+        try
         {
-            if (device == null) { Log("device=null"); return levels; }
-            var services = Wait(device.GetGattServicesForUuidAsync(GattServiceUuids.Battery, BluetoothCacheMode.Uncached), 5000);
-            Log("Battery services status=" + services.Status + " count=" + (services.Services == null ? -1 : services.Services.Count));
-            if (services.Status != GattCommunicationStatus.Success) return levels;
-            int serviceIndex = 0;
-            foreach (var service in services.Services)
+            stage = "device-create";
+            Log("stage=" + stage + ":start");
+            using (var device = Wait(BluetoothLEDevice.FromBluetoothAddressAsync(address), 5000))
             {
-                using (service)
+                Log("stage=" + stage + ":complete device=" + (device == null ? "null" : "ok"));
+                if (device == null) return levels;
+
+                stage = "battery-service-enumeration";
+                Log("stage=" + stage + ":start");
+                var services = Wait(device.GetGattServicesForUuidAsync(GattServiceUuids.Battery, BluetoothCacheMode.Uncached), 10000);
+                Log("stage=" + stage + ":complete status=" + services.Status + " count=" + (services.Services == null ? -1 : services.Services.Count));
+                if (services.Status != GattCommunicationStatus.Success) return levels;
+
+                int serviceIndex = 0;
+                foreach (var service in services.Services)
                 {
-                    var chars = Wait(service.GetCharacteristicsForUuidAsync(GattCharacteristicUuids.BatteryLevel, BluetoothCacheMode.Uncached), 3000);
-                    Log("service[" + serviceIndex + "] characteristics status=" + chars.Status + " count=" + (chars.Characteristics == null ? -1 : chars.Characteristics.Count));
-                    if (chars.Status != GattCommunicationStatus.Success) { serviceIndex++; continue; }
-                    foreach (var c in chars.Characteristics)
+                    using (service)
                     {
-                        string description = "";
-                        try { description = UserDescription(c); } catch (Exception ex) { Log("User Description read error: " + ex.GetType().Name + ": " + ex.Message); }
-                        string side = description.StartsWith("Peripheral ", StringComparison.OrdinalIgnoreCase) ? "left" : "right";
-                        var value = Wait(c.ReadValueAsync(BluetoothCacheMode.Uncached), 3000);
-                        string rawLevel = value.Status == GattCommunicationStatus.Success && value.Value.Length > 0 ? DataReader.FromBuffer(value.Value).ReadByte().ToString() : "(unavailable)";
-                        Log("service[" + serviceIndex + "] characteristic=" + c.Uuid + " description=[" + description + "] classified=" + side + " read=" + value.Status + " level=" + rawLevel);
-                        if (value.Status != GattCommunicationStatus.Success || value.Value.Length < 1) continue;
-                        byte level = Convert.ToByte(rawLevel);
-                        if (level > 100) continue;
-                        // Keep one value per side; ignore duplicate service instances.
-                        if (!levels.Exists(x => x.Key == side))
-                            levels.Add(new KeyValuePair<string, int>(side, level));
+                        stage = "battery-level-characteristic-enumeration[" + serviceIndex + "]";
+                        Log("stage=" + stage + ":start");
+                        var chars = Wait(service.GetCharacteristicsForUuidAsync(GattCharacteristicUuids.BatteryLevel, BluetoothCacheMode.Uncached), 7000);
+                        Log("stage=" + stage + ":complete status=" + chars.Status + " count=" + (chars.Characteristics == null ? -1 : chars.Characteristics.Count));
+                        if (chars.Status != GattCommunicationStatus.Success) { serviceIndex++; continue; }
+
+                        int characteristicIndex = 0;
+                        foreach (var c in chars.Characteristics)
+                        {
+                            string description = "";
+                            stage = "user-description[" + serviceIndex + ":" + characteristicIndex + "]";
+                            Log("stage=" + stage + ":start");
+                            try
+                            {
+                                description = UserDescription(c);
+                                Log("stage=" + stage + ":complete value=[" + description + "]");
+                            }
+                            catch (Exception ex)
+                            {
+                                Log("stage=" + stage + ":failed " + ex.GetType().Name + ": " + ex.Message);
+                            }
+
+                            string side = description.StartsWith("Peripheral ", StringComparison.OrdinalIgnoreCase) ? "left" : "right";
+                            stage = "battery-level-read[" + serviceIndex + ":" + characteristicIndex + "]";
+                            Log("stage=" + stage + ":start side=" + side);
+                            var value = Wait(c.ReadValueAsync(BluetoothCacheMode.Uncached), 7000);
+                            string rawLevel = value.Status == GattCommunicationStatus.Success && value.Value.Length > 0 ? DataReader.FromBuffer(value.Value).ReadByte().ToString() : "(unavailable)";
+                            Log("stage=" + stage + ":complete status=" + value.Status + " level=" + rawLevel + " description=[" + description + "] side=" + side);
+                            if (value.Status == GattCommunicationStatus.Success && value.Value.Length > 0)
+                            {
+                                byte level = Convert.ToByte(rawLevel);
+                                if (level <= 100 && !levels.Exists(x => x.Key == side))
+                                    levels.Add(new KeyValuePair<string, int>(side, level));
+                            }
+                            characteristicIndex++;
+                        }
                     }
+                    serviceIndex++;
                 }
-                serviceIndex++;
             }
+            Log("stage=complete final levels=" + string.Join(",", levels.ConvertAll(x => x.Key + ":" + x.Value)));
+            return levels;
         }
-        Log("final levels=" + string.Join(",", levels.ConvertAll(x => x.Key + ":" + x.Value)));
-        return levels;
+        catch (Exception ex)
+        {
+            Log("stage=" + stage + ":failed " + ex.GetType().FullName + ": " + ex.Message);
+            throw;
+        }
     }
 
     // ---- XP-Pen tablets over Bluetooth LE (issue #329) ----
