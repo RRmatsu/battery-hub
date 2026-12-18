@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { identityOf, planMerges } = require('../src/main/identity');
+const { identityOf, planMerges, bleMacOfRoute } = require('../src/main/identity');
 
 test('left and right battery services on one BLE address are grouped as one keyboard', () => {
   const left = { id: 'ble:aabbccddeeff:left' };
@@ -18,4 +18,11 @@ test('left and right battery services on one BLE address are grouped as one keyb
 
 test('ordinary BLE devices retain their existing MAC identity', () => {
   assert.equal(identityOf({ id: 'ble:aabbccddeeff' }), 'mac:aabbccddeeff');
+});
+
+test('Windows Bluetooth device routes supply the MAC for BLE battery polling', () => {
+  assert.equal(bleMacOfRoute('bt:BTHENUM\\\\DEV_AABBCCDDEEFF\\\\7&123456&0&BLUETOOTHDEVICE'), 'AABBCCDDEEFF');
+  assert.equal(bleMacOfRoute('ble:aabbccddeeff:left'), 'AABBCCDDEEFF');
+  assert.equal(bleMacOfRoute('ble:aabbccddeeff:right'), 'AABBCCDDEEFF');
+  assert.equal(bleMacOfRoute('usb:1234:5678'), null);
 });
