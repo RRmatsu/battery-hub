@@ -317,7 +317,14 @@ function leftToRight(n) {
 
 function paintDevice(slot, info) {
   // Every split half is a separate tray icon, with its own battery level.
-  const { img, file } = imageFor(info.capacity, info.charging, false, kindOf(info));
+  let { img, file } = imageFor(info.capacity, info.charging, false, kindOf(info));
+  if (info.customIconPath) {
+    const custom = nativeImage.createFromPath(info.customIconPath);
+    if (!custom.isEmpty()) {
+      img = custom;
+      file = 'custom:' + info.customIconPath;
+    }
+  }
   // The tooltip and menu show the exact level, which changes within one 5% picture.
   const status = statusText(info);
   const open = tr('Open Battery Hub');

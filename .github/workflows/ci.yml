@@ -4,7 +4,7 @@ name: CI
 
 on:
   push:
-    branches: [main, japanese-localization, feature/roba-split-battery]
+    branches: [main, japanese-localization, feature/roba-split-battery, feature/user-custom-icons-with-default-hands]
   pull_request:
   workflow_dispatch:
 

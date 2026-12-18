@@ -16,7 +16,7 @@ class FakeTray {
 }
 const load = Module._load;
 Module._load = function (request, ...rest) {
-  if (request === 'electron') return { Tray: FakeTray, Menu: { buildFromTemplate: (t) => t }, nativeImage: { createFromPath: (p) => { paths.push(p); return {}; } } };
+  if (request === 'electron') return { Tray: FakeTray, Menu: { buildFromTemplate: (t) => t }, nativeImage: { createFromPath: (p) => { paths.push(p); return { isEmpty: () => false }; } } };
   if (request === './lang') return { tr: (text) => text };
   return load.call(this, request, ...rest);
 };
@@ -118,4 +118,15 @@ test('split hands can use independent tray icons', () => {
   });
   assert.ok(paths.some((p) => /tray-mouse-90\.png$/.test(p)), paths.join(', '));
   assert.ok(paths.some((p) => /tray-keyboard-75\.png$/.test(p)), paths.join(', '));
+});
+
+
+test('a user-selected image is loaded directly for a device tray icon', () => {
+  tray.setMode('perDevice');
+  const customPath = 'C:/BatteryHub/custom-icons/12345678-1234-1234-1234-123456789012.png';
+  tray.updateDevice('custom-device', {
+    name: 'Custom device', capacity: 63, charging: false, offline: false,
+    customIconPath: customPath,
+  });
+  assert.ok(paths.includes(customPath), paths.join(', '));
 });

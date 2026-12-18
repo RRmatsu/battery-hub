@@ -1,5 +1,7 @@
 const GAUGE_CIRCUMFERENCE = 2 * Math.PI * 52;
 
+const customIconImages = new Map();
+
 const state = {
   view: 'dashboard',
   saved: {},
@@ -10,6 +12,16 @@ const state = {
 };
 
 function paintDeviceIcon(el, dev) {
+  const chosen = dev.customIcon;
+  if (typeof chosen === 'string' && chosen.startsWith('custom:') && customIconImages.has(chosen.slice(7))) {
+    el.innerHTML = '';
+    const img = document.createElement('img');
+    img.src = customIconImages.get(chosen.slice(7)).dataUrl;
+    img.alt = '';
+    img.style.cssText = 'width:22px;height:22px;object-fit:contain;';
+    el.appendChild(img);
+    return;
+  }
   el.innerHTML = iconSvg(deviceIconName(dev));
 }
 
@@ -842,7 +854,7 @@ function startRename(card, dev) {
 // ---------- change icon ----------
 
 // Picking one stores a customIcon override; "Auto" clears it and falls back to the automatic icon (deviceIconName).
-const ICON_CHOICES = [['mouse', 'Mouse'], ['keyboard', 'Keyboard'], ['headset', 'Headset'], ['mic', 'Microphone'], ['speaker', 'Speaker'], ['camera', 'Camera'], ['controller', 'Controller'], ['pen', 'Pen']];
+const ICON_CHOICES = [['mouse', 'Mouse'], ['keyboard', 'Keyboard'], ['headset', 'Headset'], ['mic', 'Microphone'], ['speaker', 'Speaker'], ['camera', 'Camera'], ['controller', 'Controller'], ['pen', 'Pen'], ['hand-left', 'Left hand'], ['hand-right', 'Right hand']];
 
 function openIconPicker(card, dev, side = null) {
   document.querySelectorAll('.icon-picker').forEach((p) => p.remove()); // one at a time
@@ -876,6 +888,21 @@ function openIconPicker(card, dev, side = null) {
     b.innerHTML = iconSvg(name);
     if (selectedIcon && deviceIconName(iconDevice) === name) b.classList.add('selected');
     b.addEventListener('click', () => applyDeviceIcon(card, dev, name, pop, side));
+    grid.appendChild(b);
+  }
+
+  for (const item of customIconImages.values()) {
+    const b = document.createElement('button');
+    b.className = 'icon-choice';
+    b.title = item.name;
+    b.setAttribute('aria-label', item.name);
+    const img = document.createElement('img');
+    img.src = item.dataUrl;
+    img.alt = '';
+    img.style.cssText = 'width:22px;height:22px;object-fit:contain;';
+    b.appendChild(img);
+    if (selectedIcon === 'custom:' + item.id) b.classList.add('selected');
+    b.addEventListener('click', () => applyDeviceIcon(card, dev, 'custom:' + item.id, pop, side));
     grid.appendChild(b);
   }
 
@@ -1130,11 +1157,47 @@ setInterval(() => {
   }
 }, 15000);
 
+async function refreshCustomImages() {
+  const items = await window.batteryHub.listCustomImages();
+  customIconImages.clear();
+  for (const item of items) customIconImages.set(item.id, item);
+  const list = document.getElementById('custom-image-list');
+  if (!list) return;
+  list.innerHTML = '';
+  for (const item of items) {
+    const row = document.createElement('div');
+    row.className = 'list-item';
+    const img = document.createElement('img');
+    img.src = item.dataUrl;
+    img.alt = '';
+    img.style.cssText = 'width:36px;height:36px;object-fit:contain;margin-right:12px;';
+    const label = document.createElement('span');
+    label.textContent = item.name;
+    const remove = document.createElement('button');
+    remove.className = 'btn btn-ghost';
+    remove.textContent = 'Remove';
+    remove.addEventListener('click', async () => {
+      await window.batteryHub.removeCustomImage(item.id);
+      await refreshCustomImages();
+      await refreshDashboard();
+    });
+    row.append(img, label, remove);
+    list.appendChild(row);
+  }
+  await refreshDashboard();
+}
+
+document.getElementById('add-custom-image').addEventListener('click', async () => {
+  await window.batteryHub.addCustomImage();
+  await refreshCustomImages();
+});
+
 (async () => {
   wireSettingsControls();
   wireGridDnd();
   initAbout();
   await loadSettings();
+  await refreshCustomImages();
   await refreshDashboard();
   initLocalTools();
 })();

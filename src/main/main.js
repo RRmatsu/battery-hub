@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, nativeTheme, Menu, shell, net, Notification, dialog } = require('electron');
+const { app, BrowserWindow, ipcMain, nativeTheme, Menu, shell, net, Notification, dialog, nativeImage } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
@@ -65,6 +65,17 @@ const { tr } = require('./lang');
 const { offLabel } = require('../renderer/estimate'); // shared with the window, so the tray says the same
 
 const ICON = path.join(__dirname, '..', '..', 'assets', 'icon.png');
+const CUSTOM_IMAGE_DIR = path.join(app.getPath('userData'), 'custom-icons');
+function customImagePath(icon) {
+  if (typeof icon !== 'string') return null;
+  const id = icon.startsWith('custom:') ? icon.slice(7) : icon;
+  if (!/^[a-f0-9-]{36}$/.test(id)) return null;
+  for (const ext of ['.png', '.jpg', '.webp']) {
+    const file = path.join(CUSTOM_IMAGE_DIR, id + ext);
+    if (fs.existsSync(file)) return file;
+  }
+  return null;
+}
 let mainWindow = null;
 // A window closed to the tray is kept for this long, so reopening it soon is instant, then freed:
 // its page alone holds about 100 MB. Reopening after that rebuilds it in about half a second.
@@ -174,6 +185,8 @@ function pushTray(deviceState) {
             driverId: deviceState.driverId,
             customIcon: Object.prototype.hasOwnProperty.call(deviceState.customIconSides || {}, side)
               ? deviceState.customIconSides[side] : deviceState.customIcon,
+            customIconPath: customImagePath(Object.prototype.hasOwnProperty.call(deviceState.customIconSides || {}, side)
+              ? deviceState.customIconSides[side] : deviceState.customIcon),
             deviceType: deviceState.deviceType,
             order: (deviceState.order || 0) * 2 + (side === 'right' ? 1 : 0),
             splitSide: side,
@@ -193,6 +206,7 @@ function pushTray(deviceState) {
           product: deviceState.product,
           driverId: deviceState.driverId,
           customIcon: deviceState.customIcon,
+          customIconPath: customImagePath(deviceState.customIcon),
           deviceType: deviceState.deviceType,
           order: deviceState.order,
           trayHidden: !!deviceState.trayHidden,
@@ -440,6 +454,46 @@ ipcMain.handle('devices:list-live', async () => {
     .sort((a, b) => Number(!!b.suggestedDriver) - Number(!!a.suggestedDriver));
 });
 
+
+ipcMain.handle('images:list', () => {
+  fs.mkdirSync(CUSTOM_IMAGE_DIR, { recursive: true });
+  return fs.readdirSync(CUSTOM_IMAGE_DIR).filter((f) => /\.(png|jpg|webp)$/i.test(f)).map((file) => {
+    const id = path.parse(file).name;
+    const full = path.join(CUSTOM_IMAGE_DIR, file);
+    const ext = path.extname(file).toLowerCase();
+    const mime = ext === '.png' ? 'image/png' : ext === '.webp' ? 'image/webp' : 'image/jpeg';
+    return { id, name: fs.existsSync(full + '.name') ? fs.readFileSync(full + '.name', 'utf8') : file, dataUrl: 'data:' + mime + ';base64,' + fs.readFileSync(full).toString('base64') };
+  });
+});
+ipcMain.handle('images:add', async () => {
+  const result = await dialog.showOpenDialog(mainWindow || undefined, {
+    title: 'Add device icon image',
+    properties: ['openFile'],
+    filters: [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'webp'] }],
+  });
+  if (result.canceled || !result.filePaths[0]) return null;
+  const source = result.filePaths[0];
+  const ext = path.extname(source).toLowerCase();
+  if (!['.png', '.jpg', '.jpeg', '.webp'].includes(ext)) throw new Error('Unsupported image format');
+  const stat = fs.statSync(source);
+  if (stat.size > 5 * 1024 * 1024) throw new Error('Image must be 5 MB or smaller');
+  if (nativeImage.createFromPath(source).isEmpty()) throw new Error('The selected file is not a readable image');
+  fs.mkdirSync(CUSTOM_IMAGE_DIR, { recursive: true });
+  const id = require('crypto').randomUUID();
+  const normalizedExt = ext === '.jpeg' ? '.jpg' : ext;
+  const target = path.join(CUSTOM_IMAGE_DIR, id + normalizedExt);
+  fs.copyFileSync(source, target);
+  fs.writeFileSync(target + '.name', path.basename(source), 'utf8');
+  return { id, name: path.basename(source), path: target };
+});
+ipcMain.handle('images:remove', (evt, id) => {
+  const target = customImagePath(id);
+  if (!target) return false;
+  fs.unlinkSync(target);
+  try { fs.unlinkSync(target + '.name'); } catch (_) {}
+  return true;
+});
+
 ipcMain.handle('devices:list-saved', () => store.getDevices());
 
 ipcMain.handle('devices:add', (evt, { id, driverId, profile, product, manufacturer, deviceType }) => {
@@ -484,10 +538,10 @@ ipcMain.handle('devices:set-icon', (evt, { id, icon, side }) => {
     const current = store.getDevices()[id] || {};
     const customIconSides = { ...(current.customIconSides || {}), [side]: value };
     saved = store.upsertDevice(id, { customIconSides });
-    try { tray.setDeviceIcon(`${id}::${side}`, value); flyout.update(tray.list()); } catch (e) { logLine('ERROR', `tray icon change failed: ${e && e.stack || e}`); }
+    try { pushTray(saved); flyout.update(tray.list()); } catch (e) { logLine('ERROR', `tray icon change failed: ${e && e.stack || e}`); }
   } else {
     saved = store.upsertDevice(id, { customIcon: value });
-    try { tray.setDeviceIcon(id, value); flyout.update(tray.list()); } catch (e) { logLine('ERROR', `tray icon change failed: ${e && e.stack || e}`); }
+    try { pushTray(saved); flyout.update(tray.list()); } catch (e) { logLine('ERROR', `tray icon change failed: ${e && e.stack || e}`); }
   }
   return saved;
 });
