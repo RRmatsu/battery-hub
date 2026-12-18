@@ -409,9 +409,6 @@
         <button class="menu-refresh">Refresh now</button>
         <button class="menu-rename">Rename</button>
         <button class="menu-recalibrate">Recalibrate</button>
-        <button class="menu-tray">Hide from system tray</button>
-        <button class="menu-tray-side" data-side="left" hidden>Hide left from system tray</button>
-        <button class="menu-tray-side" data-side="right" hidden>Hide right from system tray</button>
         <button class="menu-hide">Hide</button>
         <button class="menu-remove">Remove</button>
       </div>
@@ -450,6 +447,12 @@
         <svg viewBox="0 0 100 30" preserveAspectRatio="none">
           <polyline class="spark-line" points="" />
         </svg>
+      </div>
+      <div class="card-tray-setting">
+        <span class="card-tray-label">System tray</span>
+        <button class="toggle card-tray-toggle" type="button" role="switch" aria-checked="true" title="Hide from system tray">
+          <span class="toggle-knob"></span>
+        </button>
       </div>
     </div>
   </template>
