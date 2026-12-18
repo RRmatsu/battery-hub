@@ -456,7 +456,9 @@ ipcMain.handle('devices:list-live', async () => {
 
 
 function customImagePath(id) {
-  if (typeof id !== 'string' || !/^[a-f0-9-]{36}$/.test(id)) return null;
+  if (typeof id !== 'string') return null;
+  if (id.startsWith('custom:')) id = id.slice(7);
+  if (!/^[a-f0-9-]{36}$/.test(id)) return null;
   for (const ext of ['.png', '.jpg', '.webp']) {
     const file = path.join(CUSTOM_IMAGE_DIR, id + ext);
     if (fs.existsSync(file)) return file;
