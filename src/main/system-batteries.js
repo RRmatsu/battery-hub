@@ -56,11 +56,11 @@ function readBle(only = null) {
             ? path.join(debugDir, 'battery-hub.log')
             : path.join(debugDir, 'BatteryHub-roBa-battery-hub.log');
           fs.appendFileSync(logFile,
-            '[' + new Date().toISOString() + '] [roBa BLE] args=' + JSON.stringify(args) + '\\n' +
-            '[roBa BLE] error=' + (err ? String(err.stack || err) : 'none') + '\\n' +
-            '[roBa BLE] stdout=' + String(stdout || '') + '\\n' +
-            '[roBa BLE] stderr=' + String(stderr || '') + '\\n' +
-            '[roBa BLE] parsed=' + JSON.stringify(list) + '\\n\\n', 'utf8');
+            '[' + new Date().toISOString() + '] [roBa BLE] args=' + JSON.stringify(args) + '\n' +
+            '[roBa BLE] error=' + (err ? String(err.stack || err) : 'none') + '\n' +
+            '[roBa BLE] stdout=' + String(stdout || '') + '\n' +
+            '[roBa BLE] stderr=' + String(stderr || '') + '\n' +
+            '[roBa BLE] parsed=' + JSON.stringify(list) + '\n\n', 'utf8');
         }
       } catch (_) {}
       // A device that didn't answer this time (asleep) keeps its last level until it does.
