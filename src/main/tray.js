@@ -164,7 +164,9 @@ const isShown = (info) => !info.offline && info.capacity != null;
 
 function render() {
   if (!active) return;
-  if (mode === 'list') renderList();
+  // A split keyboard always needs two independent tray icons, even when list mode is selected.
+  const hasSplitDevice = Array.from(devices.values()).some((info) => !!info.splitSide);
+  if (mode === 'list' && !hasSplitDevice) renderList();
   else renderPerDevice();
 }
 
@@ -314,8 +316,8 @@ function leftToRight(n) {
 // ---- per-device mode ----
 
 function paintDevice(slot, info) {
-  // A split keyboard has one tray icon; use its lower half for the urgency colour.
-  const { img, file } = imageFor(iconCapacity(info), iconCharging(info), false, kindOf(info));
+  // Every split half is a separate tray icon, with its own battery level.
+  const { img, file } = imageFor(info.capacity, info.charging, false, kindOf(info));
   // The tooltip and menu show the exact level, which changes within one 5% picture.
   const status = statusText(info);
   const open = tr('Open Battery Hub');
