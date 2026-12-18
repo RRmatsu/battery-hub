@@ -30,7 +30,7 @@ function identityOf(device) {
 function bleMacOfRoute(id) {
   const text = String(id || '');
   const direct = /^ble:([0-9a-f]{12})(?::(?:left|right))?$/i.exec(text);
-  const windows = /^bt:.*?dev_([0-9a-f]{12})\\\\/i.exec(text);
+  const windows = /^bt:.*?dev_([0-9a-f]{12})\\/i.exec(text);
   const match = direct || windows;
   return match ? match[1].toUpperCase() : null;
 }
