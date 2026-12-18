@@ -57,3 +57,17 @@ test('one roBa tray entry shows both split battery levels', () => {
   });
   assert.ok(calls.some((c) => c.includes('roBa: L 88% · R 76%')), calls.join('\n'));
 });
+
+test('roBa split halves render as two independent tray icons, including in list mode', () => {
+  tray.setMode('list');
+  tray.updateDevice('roBa::left', {
+    name: 'roBa (L)', capacity: 88, charging: false, offline: false, splitSide: 'left',
+  });
+  tray.updateDevice('roBa::right', {
+    name: 'roBa (R)', capacity: 76, charging: false, offline: false, splitSide: 'right',
+  });
+  assert.ok(calls.some((c) => c.includes('roBa (L): 88%')), calls.join('\n'));
+  assert.ok(calls.some((c) => c.includes('roBa (R): 76%')), calls.join('\n'));
+  assert.ok(calls.filter((c) => c.startsWith('tip:')).some((c) => c.includes('roBa (L): 88%')));
+  assert.ok(calls.filter((c) => c.startsWith('tip:')).some((c) => c.includes('roBa (R): 76%')));
+});
