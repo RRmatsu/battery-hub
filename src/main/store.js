@@ -92,6 +92,8 @@ function mergeDevices(keepId, dropId) {
     hidden: !!(keep.hidden && drop.hidden),
     lastReading: newest.lastReading,
     lastReadingAt: newest.lastReadingAt,
+    // Keep independent readings when two split-keyboard routes are folded into one card.
+    lastReadings: { ...(keep.lastReadings || {}), ...(drop.lastReadings || {}) },
     history,
     links: [...(keep.links || []), { id: drop.id, driverId: drop.driverId, profile: drop.profile || null }, ...(drop.links || [])],
   });
