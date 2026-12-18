@@ -154,6 +154,8 @@ function pushTray(deviceState) {
         name: deviceState.customName || deviceState.product || 'Device',
         capacity: reading ? reading.capacity : null,
         charging: !!(reading && reading.charging) && deviceState.online !== false,
+        // roBa's two split-half readings belong to one device card; pass both to the tray.
+        lastReadings: deviceState.lastReadings || null,
         offline: deviceState.online === false,
         offLabel: offLabel(deviceState),
         readAt: deviceState.lastReadingAt || null,
