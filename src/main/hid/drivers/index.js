@@ -42,7 +42,7 @@ try {
 } catch (error) {
   if (error.code !== 'MODULE_NOT_FOUND' || !String(error.message).includes('./corsair-nxp')) throw error;
   console.error('[Battery Hub] Corsair NXP driver unavailable:', error.message);
-  corsairNxp = { id: 'corsair-nxp', matches: () => false };
+  corsairNxp = { id: 'corsair-nxp', matches: () => false, readBattery: async () => { throw new Error('Corsair NXP driver file is missing'); } };
 }
 const nintendo = require('./nintendo');
 const controllers = require('./controllers');
