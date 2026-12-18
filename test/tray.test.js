@@ -73,7 +73,7 @@ test('roBa split halves render as two independent tray icons, including in list 
 });
 
 
-test('split tray visibility can hide either half without hiding the other', () => {
+test('one roBa tray switch hides or shows both hands together', () => {
   tray.setMode('perDevice');
   const before = calls.length;
   tray.updateDevice('roBa::left', {
@@ -82,9 +82,36 @@ test('split tray visibility can hide either half without hiding the other', () =
   });
   tray.updateDevice('roBa::right', {
     name: 'roBa (R)', capacity: 76, charging: false, offline: false,
+    splitSide: 'right', trayHidden: true,
+  });
+  const hidden = calls.slice(before);
+  assert.ok(!hidden.some((c) => c.includes('roBa (L): 88%')), hidden.join('\\n'));
+  assert.ok(!hidden.some((c) => c.includes('roBa (R): 76%')), hidden.join('\\n'));
+  const shownAt = calls.length;
+  tray.updateDevice('roBa::left', {
+    name: 'roBa (L)', capacity: 88, charging: false, offline: false,
+    splitSide: 'left', trayHidden: false,
+  });
+  tray.updateDevice('roBa::right', {
+    name: 'roBa (R)', capacity: 76, charging: false, offline: false,
     splitSide: 'right', trayHidden: false,
   });
-  const updates = calls.slice(before);
-  assert.ok(updates.some((c) => c.includes('roBa (R): 76%')), updates.join('\\n'));
-  assert.ok(!updates.some((c) => c.includes('roBa (L): 88%')), updates.join('\\n'));
+  const shown = calls.slice(shownAt);
+  assert.ok(shown.some((c) => c.includes('roBa (L): 88%')), shown.join('\\n'));
+  assert.ok(shown.some((c) => c.includes('roBa (R): 76%')), shown.join('\\n'));
+});
+
+test('split hands can use independent tray icons', () => {
+  tray.setMode('perDevice');
+  tray.setShowType(true);
+  tray.updateDevice('roBa::left', {
+    name: 'roBa (L)', capacity: 88, charging: false, offline: false,
+    splitSide: 'left', customIcon: 'mouse',
+  });
+  tray.updateDevice('roBa::right', {
+    name: 'roBa (R)', capacity: 76, charging: false, offline: false,
+    splitSide: 'right', customIcon: 'keyboard',
+  });
+  assert.ok(paths.some((p) => /tray-mouse-90\\.png$/.test(p)), paths.join(', '));
+  assert.ok(paths.some((p) => /tray-keyboard-75\\.png$/.test(p)), paths.join(', '));
 });
