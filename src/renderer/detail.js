@@ -241,10 +241,19 @@ function renderDetail() {
       setText(`detail-${side}-status`, fmtSideStatus(reading));
       document.getElementById(`detail-${side}-status-wrap`).dataset.tone =
         !sideOnline ? 'off' : sideCharging ? 'good' : sidePct == null ? 'off' : sidePct <= 20 ? 'bad' : sidePct <= 45 ? 'warn' : 'good';
-      setText(`detail-${side}-left`, '—');
-      setText(`detail-${side}-rate`, '—');
-      setText(`detail-${side}-charged`, '—');
-      setText(`detail-${side}-updated`, reading ? timeAgo(dev.lastReadingAt) : '—');
+      const sideHistory = (dev.sideHistories && dev.sideHistories[side]) || [];
+      const sideRate = drainRatePerHour(sideHistory);
+      const sideHoursLeft = estimateHoursLeft(sideHistory, sidePct);
+      const sideChargedAt = lastChargedAt(sideHistory);
+      const sideRecent = !!(reading && reading.at && hasRecentReading({ lastReadingAt: reading.at }));
+      let sideTimeLeft = 'Still learning';
+      if (sideCharging) sideTimeLeft = 'Charging';
+      else if (!sideOnline || !sideRecent) sideTimeLeft = '—';
+      else if (sideHoursLeft != null) sideTimeLeft = `~${formatDuration(sideHoursLeft)}`;
+      setText(`detail-${side}-left`, sideTimeLeft);
+      setText(`detail-${side}-rate`, formatRate(sideRate));
+      setText(`detail-${side}-charged`, sideCharging ? 'Now' : sideChargedAt ? timeAgo(sideChargedAt) : 'Not recently');
+      setText(`detail-${side}-updated`, reading && reading.at ? timeAgo(reading.at) : '—');
       const voltageRow = document.getElementById(`detail-${side}-voltage-row`);
       voltageRow.hidden = !(reading && Number.isFinite(reading.voltageMv));
       setText(`detail-${side}-voltage`, fmtVoltage(reading));
