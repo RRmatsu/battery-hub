@@ -60,7 +60,7 @@ function imageFile(fill, charging, offline, kind) {
 function kindOf(info) {
   if (!showType) return null;
   const kind = deviceIconName({ product: info.product, driverId: info.driverId, customIcon: info.customIcon, deviceType: info.deviceType });
-  return TRAY_KINDS.includes(kind) || kind === 'hand-left' || kind === 'hand-right' ? kind : null;
+  return TRAY_KINDS.includes(kind) || kind === 'keyboard-left25' || kind === 'keyboard-right25' || kind === 'hand-left' || kind === 'hand-right' ? kind : null;
 }
 
 function imageFor(fill, charging, offline, kind = null) {
