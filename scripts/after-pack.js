@@ -22,13 +22,14 @@ module.exports = async (context) => {
     if (fs.existsSync(file)) fs.unlinkSync(file);
   }
 
-  // A missing generated hand icon becomes a blank Windows tray icon. Fail the build rather
-  // than shipping an installer that silently contains no roBa hand pictures.
+  // electron-builder's appOutDir is the outer win-unpacked directory. With asar disabled,
+  // application assets are under resources/app/assets, not at appOutDir/assets.
+  const appRoot = path.join(context.appOutDir, 'resources', 'app');
   for (const directory of ['assets/tray', 'assets/tray-light']) {
     for (const name of REQUIRED_TRAY_ICONS) {
-      const file = path.join(context.appOutDir, directory, name);
+      const file = path.join(appRoot, directory, name);
       if (!fs.existsSync(file) || fs.statSync(file).size === 0) {
-        throw new Error(`Required roBa tray icon is missing or empty: ${path.relative(context.appOutDir, file)}`);
+        throw new Error(`Required roBa tray icon is missing or empty: ${path.relative(appRoot, file)}`);
       }
     }
   }
