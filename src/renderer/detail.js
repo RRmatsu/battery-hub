@@ -237,12 +237,18 @@ function renderDetail() {
   const pct = dev.lastReading ? dev.lastReading.capacity : null;
   const status = statusOf(dev);
   const pages = document.getElementById('detail-pages');
-  // Single-battery devices get the single-device layout. Devices with independently
-  // read left/right batteries get a dedicated side-by-side layout (not tabs).
-  pages.hidden = true;
-  document.getElementById('detail-page-whole').hidden = split;
-  document.getElementById('detail-page-left').hidden = !split;
-  document.getElementById('detail-page-right').hidden = !split;
+  // Multi-connection devices expose an overall view and independently selectable
+  // left/right views. Single-battery devices retain the original one-page detail.
+  pages.hidden = !split;
+  const selectedPage = split ? detail.page : 'whole';
+  document.querySelectorAll('#detail-pages button').forEach((button) => {
+    const active = button.dataset.detailPage === selectedPage;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', String(active));
+  });
+  document.getElementById('detail-page-whole').hidden = selectedPage !== 'whole';
+  document.getElementById('detail-page-left').hidden = !split || selectedPage !== 'left';
+  document.getElementById('detail-page-right').hidden = !split || selectedPage !== 'right';
   document.querySelector('.detail-split-overview').hidden = !split;
   document.getElementById('detail-sheet').classList.toggle('is-split-detail', !!split);
   document.getElementById('detail-sheet').classList.toggle('is-single-detail', !split);
@@ -399,6 +405,7 @@ async function saveStaleAlert(days) {
 function openDetail(id) {
   clearTimeout(detail.closing);
   detail.id = id;
+  detail.page = 'whole';
   scrim.hidden = false;
   sheet.hidden = false;
   sheet.classList.remove('closing');
