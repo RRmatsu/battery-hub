@@ -4,7 +4,7 @@ const crypto = require('crypto');
 const { execFile } = require('child_process');
 const { moodFor } = require('./mood');
 const { tr } = require('./lang');
-const { TRAY_KINDS, deviceIconName } = require('../renderer/icons');
+const { TRAY_KINDS, ICON_PATHS, deviceIconName } = require('../renderer/icons');
 const { urgencyCompare } = require('../renderer/estimate');
 
 // System-tray battery indicators, in one of two modes:
@@ -60,10 +60,28 @@ function imageFile(fill, charging, offline, kind) {
 function kindOf(info) {
   if (!showType) return null;
   const kind = deviceIconName({ product: info.product, driverId: info.driverId, customIcon: info.customIcon, deviceType: info.deviceType });
-  return TRAY_KINDS.includes(kind) ? kind : null;
+  return TRAY_KINDS.includes(kind) || kind === 'hand-left' || kind === 'hand-right' ? kind : null;
 }
 
 function imageFor(fill, charging, offline, kind = null) {
+  // roBa's side icons are vector-rendered as a hand pointing in that side's direction,
+  // with a battery bar below. createFromDataURL accepts SVG directly; no canvas or hidden
+  // BrowserWindow is created in the running app (important for Windows shell stability).
+  if (kind === 'hand-left' || kind === 'hand-right') {
+    const ink = lightTaskbar ? '#202020' : '#ffffff';
+    const muted = lightTaskbar ? 'rgba(32,32,32,.25)' : 'rgba(255,255,255,.25)';
+    const color = offline || fill == null ? '#8e8e93' : fill <= 20 ? '#ff3b30' : fill <= 45 ? '#ff9f0a' : '#34c759';
+    const fraction = offline || fill == null ? 0 : Math.max(0.06, Math.min(1, fill / 100));
+    const hand = ICON_PATHS[kind];
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><path d="${hand}" transform="translate(2 1) scale(1.35)" fill="${ink}"/><rect x="3" y="27" width="26" height="4" rx="2" fill="${muted}"/><rect x="3" y="27" width="${26 * fraction}" height="4" rx="2" fill="${color}"/>${charging ? `<path d="M25 1 20 9h4l-1 7 7-10h-4l1-5Z" fill="${color}" stroke="${ink}" stroke-width=".7" stroke-linejoin="round"/>` : ''}</svg>`;
+    const file = `${kind}|${fill}|${charging}|${offline}|${lightTaskbar}`;
+    let img = imageCache.get(file);
+    if (!img) {
+      img = nativeImage.createFromDataURL('data:image/svg+xml;base64,' + Buffer.from(svg).toString('base64'));
+      imageCache.set(file, img);
+    }
+    return { img, file };
+  }
   const name = imageFile(fill, charging, offline, kind);
   const file = lightTaskbar ? `light/${name}` : name; // the key: a change of taskbar repaints every icon
   let img = imageCache.get(file);

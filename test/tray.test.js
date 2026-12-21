@@ -16,7 +16,7 @@ class FakeTray {
 }
 const load = Module._load;
 Module._load = function (request, ...rest) {
-  if (request === 'electron') return { Tray: FakeTray, Menu: { buildFromTemplate: (t) => t }, nativeImage: { createFromPath: (p) => { paths.push(p); return { isEmpty: () => false }; } } };
+  if (request === 'electron') return { Tray: FakeTray, Menu: { buildFromTemplate: (t) => t }, nativeImage: { createFromPath: (p) => { paths.push(p); return { isEmpty: () => false }; }, createFromDataURL: (u) => { paths.push(u); return { isEmpty: () => false }; } } };
   if (request === './lang') return { tr: (text) => text };
   return load.call(this, request, ...rest);
 };
@@ -129,4 +129,23 @@ test('a user-selected image is loaded directly for a device tray icon', () => {
     customIconPath: customPath,
   });
   assert.ok(paths.includes(customPath), paths.join(', '));
+});
+
+
+test('roBa left and right hands use directional tray artwork', () => {
+  tray.setMode('perDevice');
+  tray.setShowType(true);
+  tray.updateDevice('roBa::left', {
+    name: 'roBa (L)', capacity: 88, charging: false, offline: false,
+    splitSide: 'left', customIcon: 'hand-left',
+  });
+  tray.updateDevice('roBa::right', {
+    name: 'roBa (R)', capacity: 76, charging: false, offline: false,
+    splitSide: 'right', customIcon: 'hand-right',
+  });
+  const svgs = paths.filter((p) => typeof p === 'string' && p.startsWith('data:image/svg+xml;base64,'))
+    .map((p) => Buffer.from(p.split(',')[1], 'base64').toString('utf8'));
+  assert.ok(svgs.some((s) => s.includes('M1.5 8.2')), 'left hand SVG');
+  assert.ok(svgs.some((s) => s.includes('M18.5 8.2')), 'right hand SVG');
+  assert.ok(svgs.some((s) => s.includes('width="32" height="32"')), 'battery artwork');
 });
