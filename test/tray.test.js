@@ -132,7 +132,7 @@ test('a user-selected image is loaded directly for a device tray icon', () => {
 });
 
 
-test('roBa left and right hands use directional tray artwork', () => {
+test('roBa left and right hands use pre-rendered PNG tray artwork', () => {
   tray.setMode('perDevice');
   tray.setShowType(true);
   tray.updateDevice('roBa::left', {
@@ -143,9 +143,7 @@ test('roBa left and right hands use directional tray artwork', () => {
     name: 'roBa (R)', capacity: 76, charging: false, offline: false,
     splitSide: 'right', customIcon: 'hand-right',
   });
-  const svgs = paths.filter((p) => typeof p === 'string' && p.startsWith('data:image/svg+xml;base64,'))
-    .map((p) => Buffer.from(p.split(',')[1], 'base64').toString('utf8'));
-  assert.ok(svgs.some((s) => s.includes('M1.5 8.2')), 'left hand SVG');
-  assert.ok(svgs.some((s) => s.includes('M18.5 8.2')), 'right hand SVG');
-  assert.ok(svgs.some((s) => s.includes('width="32" height="32"')), 'battery artwork');
+  assert.ok(paths.some((p) => /tray-hand-left-90\\.png$/.test(p)), paths.join(', '));
+  assert.ok(paths.some((p) => /tray-hand-right-75\\.png$/.test(p)), paths.join(', '));
+  assert.ok(!paths.some((p) => typeof p === 'string' && p.startsWith('data:image/svg+xml;base64,')));
 });
