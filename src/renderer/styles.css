@@ -1001,7 +1001,7 @@ body.reduce-motion .device-card::after { display: none; } /* no cursor-tracked g
 
 /* Multi-connection details use selectable overall/left/right pages in one panel. */
 #detail-sheet.is-split-detail {
-  width: min(560px, 100%);
+  width: min(400px, 100%);
   display: block;
 }
 #detail-sheet.is-split-detail .detail-pages {
