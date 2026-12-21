@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const { flat } = require('./brand-marks');
 const { TRAY_KINDS, ICON_PATHS } = require('../src/renderer/icons');
-const GENERATED_TRAY_KINDS = [...TRAY_KINDS, 'hand-left', 'hand-right'];
+const GENERATED_TRAY_KINDS = [...TRAY_KINDS, 'keyboard-left25', 'keyboard-right25', 'hand-left', 'hand-right'];
 
 const ASSETS = path.join(__dirname, '..', 'assets');
 if (!fs.existsSync(ASSETS)) fs.mkdirSync(ASSETS, { recursive: true });
