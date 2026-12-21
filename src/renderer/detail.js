@@ -74,6 +74,21 @@ function chargingSpans(points) {
   return spans;
 }
 
+function averageSideHistory(dev) {
+  const left = (dev.sideHistories && dev.sideHistories.left) || [];
+  const right = (dev.sideHistories && dev.sideHistories.right) || [];
+  const tolerance = 5 * 60 * 1000;
+  const rows = [];
+  for (const point of left) {
+    const match = right.reduce((best, item) =>
+      !best || Math.abs(item.t - point.t) < Math.abs(best.t - point.t) ? item : best, null);
+    if (match && Math.abs(match.t - point.t) <= tolerance) {
+      rows.push({ t: Math.max(point.t, match.t), c: Math.round((point.c + match.c) / 2), ch: !!(point.charging || match.charging) });
+    }
+  }
+  return rows.sort((a, b) => a.t - b.t);
+}
+
 function renderChart() {
   const dev = state.saved[detail.id];
   if (!dev) return;
@@ -88,7 +103,13 @@ function renderChart() {
   const xOf = (t) => CHART_PAD.left + ((t - from) / span) * plotW;
   const yOf = (c) => CHART_PAD.top + (1 - Math.max(0, Math.min(100, c)) / 100) * plotH;
 
-  detail.points = (dev.history || [])
+  const split = dev.splitDevice === true && dev.lastReadings && (dev.lastReadings.left || dev.lastReadings.right);
+  const history = split
+    ? detail.page === 'left' ? ((dev.sideHistories && dev.sideHistories.left) || [])
+      : detail.page === 'right' ? ((dev.sideHistories && dev.sideHistories.right) || [])
+        : averageSideHistory(dev)
+    : (dev.history || []);
+  detail.points = history
     .filter((p) => p.t >= from)
     .map((p) => ({ ...p, x: xOf(p.t), y: yOf(p.c) }));
   detail.hover = null;
@@ -234,8 +255,19 @@ function renderDetail() {
   if (!dev) { closeDetail(); return; }
 
   const split = dev.splitDevice === true && dev.lastReadings && (dev.lastReadings.left || dev.lastReadings.right);
-  const pct = dev.lastReading ? dev.lastReading.capacity : null;
-  const status = statusOf(dev);
+  const leftReading = split ? dev.lastReadings.left : null;
+  const rightReading = split ? dev.lastReadings.right : null;
+  const validPcts = [leftReading, rightReading].filter((r) => r && Number.isFinite(r.capacity)).map((r) => r.capacity);
+  const averagePct = validPcts.length ? Math.round(validPcts.reduce((sum, value) => sum + value, 0) / validPcts.length) : null;
+  const averageHistory = split ? averageSideHistory(dev) : [];
+  const displayHistory = split ? averageHistory : (dev.history || []);
+  const pct = split ? averagePct : (dev.lastReading ? dev.lastReading.capacity : null);
+  const status = split
+    ? (!validPcts.length ? { label: 'Waiting for a reading', tone: 'off' }
+      : dev.online === false ? { label: 'Not connected', tone: 'off' }
+        : [leftReading, rightReading].some((r) => r && r.charging) ? { label: 'Charging', tone: 'good' }
+          : { label: 'Connected', tone: 'good' })
+    : statusOf(dev);
   const pages = document.getElementById('detail-pages');
   // Multi-connection devices expose an overall view and independently selectable
   // left/right views. Single-battery devices retain the original one-page detail.
@@ -253,8 +285,6 @@ function renderDetail() {
   document.getElementById('detail-sheet').classList.toggle('is-split-detail', !!split);
   document.getElementById('detail-sheet').classList.toggle('is-single-detail', !split);
   if (split) {
-    const leftReading = dev.lastReadings.left;
-    const rightReading = dev.lastReadings.right;
     const fmtPct = (r) => r && Number.isFinite(r.capacity) ? `${r.capacity}%` : '—';
     const fmtVoltage = (r) => r && Number.isFinite(r.voltageMv) ? `${(r.voltageMv / 1000).toFixed(2)} V` : '—';
     const fmtSideStatus = (r) => !r ? 'No reading' : dev.online === false ? 'Offline' : r.charging ? 'Charging' : 'Connected';
@@ -289,13 +319,6 @@ function renderDetail() {
         ? dev.staleAlertDays
         : currentSettings.notifyStale ? (currentSettings.notifyStaleDays ?? STALE_DEFAULT_DAYS) : 0;
       const ageMs = reading && reading.at ? Date.now() - reading.at : Infinity;
-      const sideAlert = document.getElementById(`detail-${side}-alert`);
-      const notices = [];
-      if (lowAlert) notices.push('Low battery');
-      if (staleDays > 0 && ageMs > staleDays * 86400000) notices.push('Old reading');
-      sideAlert.hidden = notices.length === 0;
-      sideAlert.textContent = notices.join(' · ');
-      sideAlert.dataset.tone = lowAlert ? 'bad' : 'warn';
       renderSideHistory(side);
       const voltageRow = document.getElementById(`detail-${side}-voltage-row`);
       voltageRow.hidden = !(reading && Number.isFinite(reading.voltageMv));
@@ -306,10 +329,13 @@ function renderDetail() {
   }
   const charging = isCharging(dev);
   const offline = isOffline(dev);
-  const rate = drainRatePerHour(dev.history);
-  const hoursLeft = estimateHoursLeft(dev.history, pct);
-  const charged = lastChargedAt(dev.history);
-  const voltage = dev.lastReading && dev.lastReading.voltageMv;
+  const rate = drainRatePerHour(displayHistory);
+  const hoursLeft = estimateHoursLeft(displayHistory, pct);
+  const charged = lastChargedAt(displayHistory);
+  const voltage = split
+    ? (leftReading && rightReading && Number.isFinite(leftReading.voltageMv) && Number.isFinite(rightReading.voltageMv)
+      ? Math.round((leftReading.voltageMv + rightReading.voltageMv) / 2) : null)
+    : (dev.lastReading && dev.lastReading.voltageMv);
 
   paintDeviceIcon(document.getElementById('detail-icon'), dev);
   setText('detail-name', dev.customName || dev.product || 'Device');
@@ -325,7 +351,10 @@ function renderDetail() {
   setText('detail-left', left);
   setText('detail-rate', formatRate(rate));
   setText('detail-charged', charging ? 'Now' : charged ? timeAgo(charged) : 'Not recently');
-  setText('detail-updated', timeAgo(dev.lastReadingAt));
+  const updatedAt = split
+    ? Math.max(leftReading && leftReading.at || 0, rightReading && rightReading.at || 0)
+    : dev.lastReadingAt;
+  setText('detail-updated', timeAgo(updatedAt));
   document.getElementById('detail-voltage-row').hidden = !voltage;
   if (voltage) setText('detail-voltage', `${(voltage / 1000).toFixed(2)} V`);
   // Earbuds report each earbud and the case; the card shows only the lower earbud.
