@@ -4,7 +4,7 @@ const crypto = require('crypto');
 const { execFile } = require('child_process');
 const { moodFor } = require('./mood');
 const { tr } = require('./lang');
-const { TRAY_KINDS, deviceIconName } = require('../renderer/icons');
+const { TRAY_KINDS, HAND_TRAY_KINDS, ICON_PATHS, deviceIconName } = require('../renderer/icons');
 const { urgencyCompare } = require('../renderer/estimate');
 
 // System-tray battery indicators, in one of two modes:
@@ -63,12 +63,27 @@ function kindOf(info) {
   return TRAY_KINDS.includes(kind) ? kind : null;
 }
 
+function handTrayImage(kind, fill, charging, offline) {
+  const ink = lightTaskbar ? '#202020' : '#ffffff';
+  const color = offline || fill == null ? '#8e8e93' : fill <= 20 ? '#ff3b30' : fill <= 45 ? '#ff9f0a' : '#34c759';
+  const level = offline || fill == null ? 0 : Math.max(0, Math.min(100, fill));
+  const pathData = ICON_PATHS[kind];
+  const bolt = charging ? '<path d="M15 1 11.5 7h2.7L13 12l4.5-7h-2.8L15 1Z" fill="#34c759" stroke="#202020" stroke-width=".45"/>' : '';
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 20 26"><path d="${pathData}" fill="${ink}"/>${bolt}<rect x="1" y="22" width="18" height="3" rx="1.5" fill="#777b80"/><rect x="1" y="22" width="${18 * level / 100}" height="3" rx="1.5" fill="${color}"/></svg>`;
+  return nativeImage.createFromDataURL('data:image/svg+xml;base64,' + Buffer.from(svg).toString('base64'));
+}
+
 function imageFor(fill, charging, offline, kind = null) {
-  const name = imageFile(fill, charging, offline, kind);
-  const file = lightTaskbar ? `light/${name}` : name; // the key: a change of taskbar repaints every icon
+  const isHand = HAND_TRAY_KINDS.includes(kind);
+  const name = isHand
+    ? `${kind}-${offline || fill == null ? 'offline' : charging ? 'charging' : Math.round(fill / 5) * 5}.svg`
+    : imageFile(fill, charging, offline, kind);
+  const file = (lightTaskbar ? 'light/' : '') + name;
   let img = imageCache.get(file);
   if (!img) {
-    img = nativeImage.createFromPath(path.join(lightTaskbar ? TRAY_LIGHT_DIR : TRAY_DIR, name));
+    img = isHand
+      ? handTrayImage(kind, fill, charging, offline)
+      : nativeImage.createFromPath(path.join(lightTaskbar ? TRAY_LIGHT_DIR : TRAY_DIR, name));
     imageCache.set(file, img);
   }
   return { img, file };
