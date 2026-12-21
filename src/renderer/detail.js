@@ -228,24 +228,27 @@ function renderDetail() {
     const rightReading = dev.lastReadings.right;
     const fmtPct = (r) => r && Number.isFinite(r.capacity) ? `${r.capacity}%` : '—';
     const fmtVoltage = (r) => r && Number.isFinite(r.voltageMv) ? `${(r.voltageMv / 1000).toFixed(2)} V` : '—';
-    const fmtCharging = (r) => !r ? '—' : r.charging ? 'Charging' : 'Not charging';
     const fmtSideStatus = (r) => !r ? 'No reading' : dev.online === false ? 'Offline' : r.charging ? 'Charging' : 'Connected';
     setText('detail-whole-left', fmtPct(leftReading));
     setText('detail-whole-left-state', fmtSideStatus(leftReading));
     setText('detail-whole-right', fmtPct(rightReading));
     setText('detail-whole-right-state', fmtSideStatus(rightReading));
-    setText('detail-left-pct', fmtPct(leftReading));
-    setText('detail-left-status', fmtSideStatus(leftReading));
-    setText('detail-left-battery', fmtPct(leftReading));
-    setText('detail-left-charging', fmtCharging(leftReading));
-    setText('detail-left-voltage', fmtVoltage(leftReading));
-    setText('detail-left-updated', timeAgo(dev.lastReadingAt));
-    setText('detail-right-pct', fmtPct(rightReading));
-    setText('detail-right-status', fmtSideStatus(rightReading));
-    setText('detail-right-battery', fmtPct(rightReading));
-    setText('detail-right-charging', fmtCharging(rightReading));
-    setText('detail-right-voltage', fmtVoltage(rightReading));
-    setText('detail-right-updated', timeAgo(dev.lastReadingAt));
+    for (const [side, reading] of [['left', leftReading], ['right', rightReading]]) {
+      const sidePct = reading && Number.isFinite(reading.capacity) ? reading.capacity : null;
+      const sideCharging = !!(reading && reading.charging);
+      const sideOnline = !!reading && dev.online !== false;
+      setText(`detail-${side}-pct`, fmtPct(reading));
+      setText(`detail-${side}-status`, fmtSideStatus(reading));
+      document.getElementById(`detail-${side}-status-wrap`).dataset.tone =
+        !sideOnline ? 'off' : sideCharging ? 'good' : sidePct == null ? 'off' : sidePct <= 20 ? 'bad' : sidePct <= 45 ? 'warn' : 'good';
+      setText(`detail-${side}-left`, '—');
+      setText(`detail-${side}-rate`, '—');
+      setText(`detail-${side}-charged`, '—');
+      setText(`detail-${side}-updated`, reading ? timeAgo(dev.lastReadingAt) : '—');
+      const voltageRow = document.getElementById(`detail-${side}-voltage-row`);
+      voltageRow.hidden = !(reading && Number.isFinite(reading.voltageMv));
+      setText(`detail-${side}-voltage`, fmtVoltage(reading));
+    }
     setText('detail-pct', `L ${fmtPct(leftReading)}  /  R ${fmtPct(rightReading)}`);
     setText('detail-status', dev.online === false ? 'Offline' : 'Left / right monitoring');
     document.getElementById('detail-status-wrap').dataset.tone = dev.online === false ? 'off' : 'good';
