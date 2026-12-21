@@ -100,7 +100,12 @@ const DRAW_TRAY_KIND = `function drawTrayKind(x, s, kind, fill, color, charging,
   x.strokeStyle = ink; x.fillStyle = ink; x.lineWidth = 2.5; x.lineCap = 'round'; x.lineJoin = 'round';
   const rr = (a, b, w, h, r) => { x.beginPath(); x.roundRect(a, b, w, h, r); };
   const line = (...p) => { x.beginPath(); x.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) x.lineTo(p[i], p[i + 1]); x.stroke(); };
-  if (kind === 'hand-left' || kind === 'hand-right') {\n    // Rasterize the hand into the PNG at build time; Windows' tray cannot reliably load SVG data URLs.\n    x.save(); x.translate(2, 1); x.scale(1.35, 1.35);\n    x.fill(new Path2D(handPath));\n    x.restore();\n  } else if (kind === 'mouse') {
+  if (kind === 'hand-left' || kind === 'hand-right') {
+    // Rasterize the hand into the PNG at build time; Windows' tray cannot reliably load SVG data URLs.
+    x.save(); x.translate(2, 1); x.scale(1.35, 1.35);
+    x.fill(new Path2D(handPath));
+    x.restore();
+  } else if (kind === 'mouse') {
     rr(10.25, 1.75, 11.5, 19.5, 5.75); x.stroke();
     line(16, 5.5, 16, 9);
   } else if (kind === 'keyboard') {
