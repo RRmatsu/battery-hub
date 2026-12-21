@@ -20,6 +20,12 @@ function pushHistory(existing, capacity, charging, now) {
   return pruned;
 }
 
+// Keep a separate rolling history for each half of a split keyboard.
+function pushSideHistory(existing, side, capacity, charging, now) {
+  if (!['left', 'right'].includes(side)) throw new Error(`Invalid split side: ${side}`);
+  return { ...(existing || {}), [side]: pushHistory(existing && existing[side], capacity, charging, now) };
+}
+
 // Summarize the latest known left/right battery levels for the split device's overview.
 // Keep each side's raw reading separately; the overview uses their mean as one device level.
 function summarizeSplitReadings(lastReadings) {
@@ -32,4 +38,4 @@ function summarizeSplitReadings(lastReadings) {
   };
 }
 
-module.exports = { pushHistory, summarizeSplitReadings, HISTORY_MAX_POINTS, HISTORY_MAX_AGE_MS, HISTORY_MIN_GAP_MS };
+module.exports = { pushHistory, pushSideHistory, summarizeSplitReadings, HISTORY_MAX_POINTS, HISTORY_MAX_AGE_MS, HISTORY_MIN_GAP_MS };
