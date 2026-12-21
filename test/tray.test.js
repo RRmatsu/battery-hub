@@ -5,6 +5,7 @@ const Module = require('module');
 // The list-mode tray icon is redrawn only when what it shows changes.
 const calls = [];
 const paths = []; // tray pictures loaded, by file path
+const dataUrls = []; // generated SVG hand pictures
 class FakeTray {
   constructor() { calls.push('new'); }
   on() {}
@@ -16,7 +17,7 @@ class FakeTray {
 }
 const load = Module._load;
 Module._load = function (request, ...rest) {
-  if (request === 'electron') return { Tray: FakeTray, Menu: { buildFromTemplate: (t) => t }, nativeImage: { createFromPath: (p) => { paths.push(p); return { isEmpty: () => false }; } } };
+  if (request === 'electron') return { Tray: FakeTray, Menu: { buildFromTemplate: (t) => t }, nativeImage: { createFromPath: (p) => { paths.push(p); return { isEmpty: () => false }; }, createFromDataURL: (u) => { dataUrls.push(u); return { isEmpty: () => false }; } } };
   if (request === './lang') return { tr: (text) => text };
   return load.call(this, request, ...rest);
 };
@@ -129,4 +130,23 @@ test('a user-selected image is loaded directly for a device tray icon', () => {
     customIconPath: customPath,
   });
   assert.ok(paths.includes(customPath), paths.join(', '));
+});
+
+
+test('roBa directional hand tray icons use separate left and right artwork', () => {
+  tray.setMode('perDevice');
+  tray.setShowType(true);
+  tray.updateDevice('roBa::left', {
+    name: 'roBa (L)', capacity: 90, charging: false, offline: false,
+    splitSide: 'left', customIcon: 'hand-left',
+  });
+  tray.updateDevice('roBa::right', {
+    name: 'roBa (R)', capacity: 96, charging: false, offline: false,
+    splitSide: 'right', customIcon: 'hand-right',
+  });
+  assert.ok(dataUrls.length >= 2, 'both hand images should be rendered');
+  const decoded = dataUrls.slice(-2).map((u) => Buffer.from(u.split(',')[1], 'base64').toString('utf8'));
+  assert.ok(decoded[0].includes('M1.5 8.2'));
+  assert.ok(decoded[1].includes('M18.5 8.2'));
+  assert.ok(decoded[0].includes('width="32"'));
 });
