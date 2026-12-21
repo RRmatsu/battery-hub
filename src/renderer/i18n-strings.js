@@ -4,6 +4,11 @@
 // English. Loaded as a plain script in the windows and required in Node, like estimate.js.
 const BH_STRINGS = {
   ja: {
+    "Not enough left-side readings yet.": "左側の測定値がまだ不足しています。",
+    "Not enough right-side readings yet.": "右側の測定値がまだ不足しています。",
+    "Left battery history": "左側のバッテリー履歴",
+    "Right battery history": "右側のバッテリー履歴",
+
     "Left": "左",
     "Right": "右",
     "LEFT": "左",
@@ -319,6 +324,11 @@ const BH_STRINGS = {
   },
 
   ru: {
+    "Not enough left-side readings yet.": "Недостаточно данных для левой стороны.",
+    "Not enough right-side readings yet.": "Недостаточно данных для правой стороны.",
+    "Left battery history": "История батареи слева",
+    "Right battery history": "История батареи справа",
+
     "Your reports": "Ваши отчёты",
     "Reports sent from here without a GitHub account, with the replies to them.": "Отчёты, отправленные отсюда без аккаунта GitHub, и ответы на них.",
     "No GitHub account? Send it from here instead: the replies show up in Settings → Help → Your reports, and you can answer them there.": "Нет аккаунта GitHub? Отправьте отчёт отсюда. Ответы появятся в разделе «Настройки → Помощь → Ваши отчёты», где вы сможете ответить.",
@@ -595,6 +605,11 @@ const BH_STRINGS = {
     "Updates come from the Microsoft Store. Open it and check for updates.": "Обновления приходят из Microsoft Store. Откройте его и проверьте наличие обновлений.",
   },
   es: {
+    "Not enough left-side readings yet.": "Aún no hay suficientes lecturas del lado izquierdo.",
+    "Not enough right-side readings yet.": "Aún no hay suficientes lecturas del lado derecho.",
+    "Left battery history": "Historial de batería izquierda",
+    "Right battery history": "Historial de batería derecha",
+
     'Devices': 'Dispositivos',
     'Add device': 'Añadir dispositivo',
     'Settings': 'Ajustes',
@@ -780,6 +795,11 @@ const BH_STRINGS = {
   },
 
   zh: {
+    "Not enough left-side readings yet.": "左侧电量数据还不够。",
+    "Not enough right-side readings yet.": "右侧电量数据还不够。",
+    "Left battery history": "左侧电池历史",
+    "Right battery history": "右侧电池历史",
+
     'Devices': '设备',
     'Add device': '添加设备',
     'Settings': '设置',
@@ -966,6 +986,11 @@ const BH_STRINGS = {
   },
 
   he: {
+    "Not enough left-side readings yet.": "עדיין אין מספיק מדידות לצד שמאל.",
+    "Not enough right-side readings yet.": "עדיין אין מספיק מדידות לצד ימין.",
+    "Left battery history": "היסטוריית סוללה שמאלית",
+    "Right battery history": "היסטוריית סוללה ימנית",
+
     'Devices': 'מכשירים',
     'Add device': 'הוספת מכשיר',
     'Settings': 'הגדרות',
@@ -1154,6 +1179,11 @@ const BH_STRINGS = {
   // Português do Brasil. Termos do Windows em pt-BR (Configurações, Bandeja do sistema); avisos sem
   // depender do gênero do dispositivo; "receptor" para dongle.
   pt: {
+    "Not enough left-side readings yet.": "Ainda não há leituras suficientes do lado esquerdo.",
+    "Not enough right-side readings yet.": "Ainda não há leituras suficientes do lado direito.",
+    "Left battery history": "Histórico da bateria esquerda",
+    "Right battery history": "Histórico da bateria direita",
+
     "LEFT": "ESQUERDA",
     "RIGHT": "DIREITA",
     "Battery": "Bateria",
