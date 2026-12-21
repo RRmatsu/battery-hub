@@ -285,8 +285,8 @@ function renderDetail() {
       const ageMs = reading && reading.at ? Date.now() - reading.at : Infinity;
       const sideAlert = document.getElementById(`detail-${side}-alert`);
       const notices = [];
-      if (lowAlert) notices.push(`Low battery (≤${threshold}%)`);
-      if (staleDays > 0 && ageMs > staleDays * 86400000) notices.push('Reading is old');
+      if (lowAlert) notices.push('Low battery');
+      if (staleDays > 0 && ageMs > staleDays * 86400000) notices.push('Old reading');
       sideAlert.hidden = notices.length === 0;
       sideAlert.textContent = notices.join(' · ');
       sideAlert.dataset.tone = lowAlert ? 'bad' : 'warn';
