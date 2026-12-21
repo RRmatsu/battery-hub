@@ -205,6 +205,30 @@ function formatRate(rate) {
   return daily >= 100 ? `${rate.toFixed(1)}% an hour` : `${daily.toFixed(1)}% a day`;
 }
 
+function renderSideHistory(side) {
+  const box = document.getElementById(`detail-${side}-chart`);
+  const empty = document.getElementById(`detail-${side}-chart-empty`);
+  if (!box || !empty) return;
+  const history = (state.saved[detail.id].sideHistories && state.saved[detail.id].sideHistories[side]) || [];
+  const points = history.filter((p) => p.t >= Date.now() - RANGES[detail.range]);
+  const width = box.clientWidth || 300;
+  const height = 112;
+  box.replaceChildren();
+  if (points.length < 2) { box.hidden = true; empty.hidden = false; return; }
+  box.hidden = false;
+  empty.hidden = true;
+  const pad = { l: 8, r: 8, t: 8, b: 8 };
+  const x = (i) => pad.l + (i / (points.length - 1)) * (width - pad.l - pad.r);
+  const y = (v) => pad.t + (1 - Math.max(0, Math.min(100, v)) / 100) * (height - pad.t - pad.b);
+  const path = points.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(p.c).toFixed(1)}`).join(' ');
+  const svg = svgEl('svg', { width, height, viewBox: `0 0 ${width} ${height}`, 'aria-hidden': 'true' });
+  for (const level of [20, 50, 80]) svg.append(svgEl('line', { class: 'chart-grid', x1: pad.l, x2: width - pad.r, y1: y(level), y2: y(level) }));
+  svg.append(svgEl('path', { class: 'chart-line', d: path }));
+  svg.append(svgEl('circle', { class: 'chart-now', cx: x(points.length - 1), cy: y(points[points.length - 1].c), r: 3.5 }));
+  box.append(svg);
+  box.setAttribute('aria-label', `${side} battery history: ${points[0].c}% to ${points[points.length - 1].c}%`);
+}
+
 function renderDetail() {
   const dev = state.saved[detail.id];
   if (!dev) { closeDetail(); return; }
@@ -252,6 +276,20 @@ function renderDetail() {
       setText(`detail-${side}-rate`, formatRate(sideRate));
       setText(`detail-${side}-charged`, sideCharging ? 'Now' : sideChargedAt ? timeAgo(sideChargedAt) : 'Not recently');
       setText(`detail-${side}-updated`, reading && reading.at ? timeAgo(reading.at) : '—');
+      const threshold = typeof dev.alertThreshold === 'number' ? dev.alertThreshold : (currentSettings.notifyThreshold ?? 20);
+      const lowAlert = currentSettings.notifyEnabled !== false && sidePct != null && sidePct <= threshold;
+      const staleDays = typeof dev.staleAlertDays === 'number'
+        ? dev.staleAlertDays
+        : currentSettings.notifyStale ? (currentSettings.notifyStaleDays ?? STALE_DEFAULT_DAYS) : 0;
+      const ageMs = reading && reading.at ? Date.now() - reading.at : Infinity;
+      const sideAlert = document.getElementById(`detail-${side}-alert`);
+      const notices = [];
+      if (lowAlert) notices.push(`Low battery (≤${threshold}%)`);
+      if (staleDays > 0 && ageMs > staleDays * 86400000) notices.push('Reading is old');
+      sideAlert.hidden = notices.length === 0;
+      sideAlert.textContent = notices.join(' · ');
+      sideAlert.dataset.tone = lowAlert ? 'bad' : 'warn';
+      renderSideHistory(side);
       const voltageRow = document.getElementById(`detail-${side}-voltage-row`);
       voltageRow.hidden = !(reading && Number.isFinite(reading.voltageMv));
       setText(`detail-${side}-voltage`, fmtVoltage(reading));
