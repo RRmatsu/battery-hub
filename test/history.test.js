@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const {
   pushHistory,
+  summarizeSplitReadings,
   HISTORY_MAX_POINTS,
   HISTORY_MAX_AGE_MS,
   HISTORY_MIN_GAP_MS,
