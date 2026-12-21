@@ -915,3 +915,85 @@ body.reduce-motion .device-card::after { display: none; } /* no cursor-tracked g
 }
 .split-battery-value.is-mid { color: var(--level-mid); }
 .split-battery-value.is-low { color: var(--level-low); }
+
+
+/* Three detail pages for split keyboards such as roBa. */
+.detail-pages {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  margin: 14px 0 18px;
+  border-radius: 10px;
+  background: var(--hover-fill);
+}
+.detail-pages[hidden] { display: none; }
+.detail-pages button {
+  flex: 1;
+  border: 0;
+  border-radius: 7px;
+  padding: 9px 12px;
+  color: var(--text-secondary);
+  background: transparent;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.detail-pages button.active {
+  color: var(--text);
+  background: var(--panel-bg);
+  box-shadow: 0 1px 4px rgba(0,0,0,.12), inset 0 0 0 1px var(--glass-edge-soft);
+}
+.detail-side-page[hidden], #detail-page-whole[hidden] { display: none; }
+.detail-side-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  padding: 26px 12px 22px;
+  margin-bottom: 14px;
+  border-radius: var(--radius-lg);
+  background: var(--hover-fill);
+}
+.detail-side-label { color: var(--text-secondary); font-size: 11px; font-weight: 750; letter-spacing: 1.5px; }
+.detail-side-hero strong { font-size: 38px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.detail-side-hero > span:last-child { color: var(--text-secondary); font-size: 12px; }
+.detail-side-facts { margin-top: 0; }
+.detail-history-note {
+  margin: 16px 2px;
+  color: var(--text-tertiary);
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+
+
+.detail-split-overview {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 2px 0 16px;
+}
+.detail-split-overview > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 13px 8px;
+  border-radius: var(--radius-lg);
+  background: var(--hover-fill);
+}
+.detail-split-overview span {
+  color: var(--text-secondary);
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 1.2px;
+}
+.detail-split-overview strong {
+  font-size: 24px;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.detail-split-overview small {
+  color: var(--text-secondary);
+  font-size: 11px;
+}

@@ -11,6 +11,7 @@ const CHART_PAD = { top: 10, right: 10, bottom: 24, left: 36 };
 const detail = {
   id: null,      // device being shown
   range: 'day',
+  page: 'whole',
   points: [],    // chart points in the current range, with x/y in pixels
   hover: null,   // index of the point under the crosshair
   closing: null, // timer while the sheet animates out
@@ -208,8 +209,47 @@ function renderDetail() {
   const dev = state.saved[detail.id];
   if (!dev) { closeDetail(); return; }
 
+  const split = dev.lastReadings && (dev.lastReadings.left || dev.lastReadings.right);
   const pct = dev.lastReading ? dev.lastReading.capacity : null;
   const status = statusOf(dev);
+  const pages = document.getElementById('detail-pages');
+  pages.hidden = !split;
+  if (!split) detail.page = 'whole';
+  document.getElementById('detail-page-whole').hidden = split && detail.page !== 'whole';
+  document.getElementById('detail-page-left').hidden = !split || detail.page !== 'left';
+  document.getElementById('detail-page-right').hidden = !split || detail.page !== 'right';
+  pages.querySelectorAll('button').forEach((b) => {
+    const active = b.dataset.detailPage === detail.page;
+    b.classList.toggle('active', active);
+    b.setAttribute('aria-pressed', String(active));
+  });
+  if (split) {
+    const leftReading = dev.lastReadings.left;
+    const rightReading = dev.lastReadings.right;
+    const fmtPct = (r) => r && Number.isFinite(r.capacity) ? `${r.capacity}%` : '—';
+    const fmtVoltage = (r) => r && Number.isFinite(r.voltageMv) ? `${(r.voltageMv / 1000).toFixed(2)} V` : '—';
+    const fmtCharging = (r) => !r ? '—' : r.charging ? 'Charging' : 'Not charging';
+    const fmtSideStatus = (r) => !r ? 'No reading' : dev.online === false ? 'Offline' : r.charging ? 'Charging' : 'Connected';
+    setText('detail-whole-left', fmtPct(leftReading));
+    setText('detail-whole-left-state', fmtSideStatus(leftReading));
+    setText('detail-whole-right', fmtPct(rightReading));
+    setText('detail-whole-right-state', fmtSideStatus(rightReading));
+    setText('detail-left-pct', fmtPct(leftReading));
+    setText('detail-left-status', fmtSideStatus(leftReading));
+    setText('detail-left-battery', fmtPct(leftReading));
+    setText('detail-left-charging', fmtCharging(leftReading));
+    setText('detail-left-voltage', fmtVoltage(leftReading));
+    setText('detail-left-updated', timeAgo(dev.lastReadingAt));
+    setText('detail-right-pct', fmtPct(rightReading));
+    setText('detail-right-status', fmtSideStatus(rightReading));
+    setText('detail-right-battery', fmtPct(rightReading));
+    setText('detail-right-charging', fmtCharging(rightReading));
+    setText('detail-right-voltage', fmtVoltage(rightReading));
+    setText('detail-right-updated', timeAgo(dev.lastReadingAt));
+    setText('detail-pct', `L ${fmtPct(leftReading)}  /  R ${fmtPct(rightReading)}`);
+    setText('detail-status', dev.online === false ? 'Offline' : 'Left / right monitoring');
+    document.getElementById('detail-status-wrap').dataset.tone = dev.online === false ? 'off' : 'good';
+  }
   const charging = isCharging(dev);
   const offline = isOffline(dev);
   const rate = drainRatePerHour(dev.history);
@@ -343,6 +383,15 @@ function closeDetail() {
 function updateDetail(id) {
   if (id === detail.id) renderDetail();
 }
+
+document.querySelectorAll('#detail-pages button').forEach((button) => {
+  button.addEventListener('click', () => {
+    detail.page = button.dataset.detailPage;
+    renderDetail();
+    positionSegThumbs(sheet);
+    if (detail.page === 'whole') renderChart();
+  });
+});
 
 document.getElementById('detail-close').addEventListener('click', closeDetail);
 scrim.addEventListener('click', closeDetail);

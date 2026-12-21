@@ -337,6 +337,16 @@
           </button>
         </header>
 
+        <nav class="detail-pages" id="detail-pages" aria-label="roBa detail pages" hidden>
+          <button type="button" class="active" data-detail-page="whole" aria-pressed="true">全体</button>
+          <button type="button" data-detail-page="left" aria-pressed="false">左</button>
+          <button type="button" data-detail-page="right" aria-pressed="false">右</button>
+        </nav>
+        <div id="detail-page-whole">
+          <section class="detail-split-overview" aria-label="Left and right battery comparison">
+            <div><span>LEFT</span><strong id="detail-whole-left">—</strong><small id="detail-whole-left-state">—</small></div>
+            <div><span>RIGHT</span><strong id="detail-whole-right">—</strong><small id="detail-whole-right-state">—</small></div>
+          </section>
         <div class="sheet-hero">
           <span class="sheet-pct" id="detail-pct"></span>
           <span class="status-tag" id="detail-status-wrap"><i aria-hidden="true"></i><span id="detail-status"></span></span>
@@ -403,6 +413,35 @@
         <p class="chart-key" id="detail-chart-key" hidden><i aria-hidden="true"></i>Charging</p>
         <div class="sheet-report" id="detail-report"></div>
         <div class="sheet-report" id="detail-works"></div>
+        </div>
+        <section class="detail-side-page" id="detail-page-left" hidden aria-label="Left half details">
+          <div class="detail-side-hero">
+            <span class="detail-side-label">LEFT</span>
+            <strong id="detail-left-pct">—</strong>
+            <span id="detail-left-status">—</span>
+          </div>
+          <dl class="facts detail-side-facts">
+            <div><dt>Battery</dt><dd id="detail-left-battery">—</dd></div>
+            <div><dt>Charging</dt><dd id="detail-left-charging">—</dd></div>
+            <div><dt>Voltage</dt><dd id="detail-left-voltage">—</dd></div>
+            <div><dt>Last update</dt><dd id="detail-left-updated">—</dd></div>
+          </dl>
+          <p class="detail-history-note">左右個別の履歴データはまだ取得できないため、全体ページの履歴とは分けて表示しています。</p>
+        </section>
+        <section class="detail-side-page" id="detail-page-right" hidden aria-label="Right half details">
+          <div class="detail-side-hero">
+            <span class="detail-side-label">RIGHT</span>
+            <strong id="detail-right-pct">—</strong>
+            <span id="detail-right-status">—</span>
+          </div>
+          <dl class="facts detail-side-facts">
+            <div><dt>Battery</dt><dd id="detail-right-battery">—</dd></div>
+            <div><dt>Charging</dt><dd id="detail-right-charging">—</dd></div>
+            <div><dt>Voltage</dt><dd id="detail-right-voltage">—</dd></div>
+            <div><dt>Last update</dt><dd id="detail-right-updated">—</dd></div>
+          </dl>
+          <p class="detail-history-note">左右個別の履歴データはまだ取得できないため、全体ページの履歴とは分けて表示しています。</p>
+        </section>
       </aside>
     </div>
   </div>
