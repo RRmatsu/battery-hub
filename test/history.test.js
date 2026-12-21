@@ -60,3 +60,24 @@ test('stores the charging flag as 0/1', () => {
   assert.equal(pushHistory([], 50, true, NOW)[0].ch, 1);
   assert.equal(pushHistory([], 50, false, NOW)[0].ch, 0);
 });
+
+test('summarizes the two split battery levels for the whole-device overview', () => {
+  assert.deepEqual(summarizeSplitReadings({
+    left: { capacity: 80, charging: false },
+    right: { capacity: 60, charging: false },
+  }), { capacity: 70, charging: false });
+});
+
+test('uses the available side until both split batteries have reported', () => {
+  assert.deepEqual(summarizeSplitReadings({
+    left: { capacity: 81, charging: true },
+  }), { capacity: 81, charging: true });
+  assert.equal(summarizeSplitReadings({}), null);
+});
+
+test('marks the whole split device charging when either half is charging', () => {
+  assert.deepEqual(summarizeSplitReadings({
+    left: { capacity: 80, charging: false },
+    right: { capacity: 60, charging: true },
+  }), { capacity: 70, charging: true });
+});
