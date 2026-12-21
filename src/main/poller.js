@@ -462,14 +462,18 @@ async function pollAllDevices(onUpdate, only = null) {
     const splitDevice = hasSplitBatteryRoutes(cfg);
     // Migrate cards created by earlier builds: stale side readings must not turn a
     // normal mouse/headset into a two-slot card or leave L/R tray entries behind.
-    if (cfg.splitDevice !== splitDevice || (!splitDevice && (cfg.lastReadings || cfg.sideHistories))) {
+    const hasStaleSplitData = !splitDevice && (cfg.lastReadings || cfg.sideHistories);
+    if (cfg.splitDevice !== splitDevice || hasStaleSplitData) {
       const patch = { splitDevice };
       if (!splitDevice) {
         patch.lastReadings = null;
         patch.sideHistories = null;
       }
       store.upsertDevice(id, patch);
-      onUpdate({ ...cfg, ...patch });
+      // Only broadcast a migration when it changes visible stale split data. Merely
+      // adding splitDevice:false to an ordinary card is bookkeeping, not a reading;
+      // broadcasting it here can race with removal/hiding during an in-flight read.
+      if (hasStaleSplitData || cfg.splitDevice === true) onUpdate({ ...cfg, ...patch });
     }
 
     // roBa exposes one BLE route per split half. Read both rather than stopping at the
