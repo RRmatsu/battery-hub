@@ -146,16 +146,23 @@ static class Program
                                 Log("stage=" + stage + ":failed " + ex.GetType().Name + ": " + ex.Message);
                             }
 
-                            string side = description.StartsWith("Peripheral ", StringComparison.OrdinalIgnoreCase) ? "left" : "right";
+                            // Only the ZMK split proxy's explicit Peripheral N descriptor identifies
+                            // a remote half. The central half is the standard, unnamed Battery Level
+                            // characteristic. Do not treat every other descriptor as the central side:
+                            // ordinary devices may expose unrelated named characteristics too.
+                            string side = System.Text.RegularExpressions.Regex.IsMatch(
+                                description, @"^Peripheral [0-9]+$", System.Text.RegularExpressions.RegexOptions.IgnoreCase)
+                                ? "left"
+                                : string.IsNullOrWhiteSpace(description) ? "right" : null;
                             stage = "battery-level-read[" + serviceIndex + ":" + characteristicIndex + "]";
-                            Log("stage=" + stage + ":start side=" + side);
+                            Log("stage=" + stage + ":start side=" + (side ?? "unclassified"));
                             var value = Wait(c.ReadValueAsync(BluetoothCacheMode.Uncached), 7000);
                             string rawLevel = value.Status == GattCommunicationStatus.Success && value.Value.Length > 0 ? DataReader.FromBuffer(value.Value).ReadByte().ToString() : "(unavailable)";
                             Log("stage=" + stage + ":complete status=" + value.Status + " level=" + rawLevel + " description=[" + description + "] side=" + side);
                             if (value.Status == GattCommunicationStatus.Success && value.Value.Length > 0)
                             {
                                 byte level = Convert.ToByte(rawLevel);
-                                if (level <= 100 && !levels.Exists(x => x.Key == side))
+                                if (level <= 100 && side != null && !levels.Exists(x => x.Key == side))
                                     levels.Add(new KeyValuePair<string, int>(side, level));
                             }
                             characteristicIndex++;
