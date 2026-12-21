@@ -1177,6 +1177,8 @@ const BH_STRINGS = {
     'Add your own PNG, JPG or WebP images for device icons.': 'Adicione imagens PNG, JPG ou WebP próprias para os ícones dos dispositivos.',
     'Left hand': 'Mão esquerda',
     'Right hand': 'Mão direita',
+    'Keyboard tilted left 25°': 'Teclado inclinado 25° à esquerda',
+    'Keyboard tilted right 25°': 'Teclado inclinado 25° à direita',
     'Settings': 'Configurações',
     'Refresh': 'Atualizar',
     'Refresh now': 'Atualizar agora',
