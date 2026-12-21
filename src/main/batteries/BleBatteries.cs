@@ -440,7 +440,10 @@ static class Program
             catch (Exception ex) { Log("Levels failed for " + mac + ": " + ex.GetType().Name + ": " + ex.Message); }
             byte[] name = Read(node, NAME);
             string label = name == null ? "Bluetooth device" : Encoding.Unicode.GetString(name).TrimEnd('\0');
-            bool split = levels.Exists(x => x.Key == "left");
+            // A split keyboard exposes both the central Battery Level and the
+            // additional peripheral Battery Level (User Description: Peripheral N).
+            // Require both sides so a normal BLE device with one battery remains a single entry.
+            bool split = levels.Exists(x => x.Key == "left") && levels.Exists(x => x.Key == "right");
             if (split)
             {
                 foreach (var item in levels)
