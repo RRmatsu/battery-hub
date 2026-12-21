@@ -231,23 +231,43 @@ function renderSideHistory(side) {
   const empty = document.getElementById(`detail-${side}-chart-empty`);
   if (!box || !empty) return;
   const history = (state.saved[detail.id].sideHistories && state.saved[detail.id].sideHistories[side]) || [];
-  const points = history.filter((p) => p.t >= Date.now() - RANGES[detail.range]);
+  const now = Date.now();
+  const span = RANGES[detail.range];
+  const from = now - span;
+  const points = history.filter((p) => p.t >= from).sort((a, b) => a.t - b.t);
   const width = box.clientWidth || 300;
-  const height = 112;
+  const height = CHART_HEIGHT;
+  const pad = { l: 36, r: 10, t: 10, b: 24 };
+  const plotW = width - pad.l - pad.r;
+  const plotH = height - pad.t - pad.b;
+  const x = (t) => pad.l + ((t - from) / span) * plotW;
+  const y = (v) => pad.t + (1 - Math.max(0, Math.min(100, v)) / 100) * plotH;
   box.replaceChildren();
   if (points.length < 2) { box.hidden = true; empty.hidden = false; return; }
   box.hidden = false;
   empty.hidden = true;
-  const pad = { l: 8, r: 8, t: 8, b: 8 };
-  const x = (i) => pad.l + (i / (points.length - 1)) * (width - pad.l - pad.r);
-  const y = (v) => pad.t + (1 - Math.max(0, Math.min(100, v)) / 100) * (height - pad.t - pad.b);
-  const path = points.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(p.c).toFixed(1)}`).join(' ');
-  const svg = svgEl('svg', { width, height, viewBox: `0 0 ${width} ${height}`, 'aria-hidden': 'true' });
-  for (const level of [20, 50, 80]) svg.append(svgEl('line', { class: 'chart-grid', x1: pad.l, x2: width - pad.r, y1: y(level), y2: y(level) }));
+  const svg = svgEl('svg', { width, height, viewBox: `0 0 ${width} ${height}`, 'aria-hidden': 'false' });
+  for (const level of [0, 50, 100]) {
+    const yy = y(level);
+    svg.append(svgEl('line', { class: 'chart-grid', x1: pad.l, x2: width - pad.r, y1: yy, y2: yy }));
+    svg.append(svgEl('text', { class: 'chart-tick', x: pad.l - 8, y: yy + 3.5, 'text-anchor': 'end' }, `${level}%`));
+  }
+  const ticks = detail.range === 'week' ? 7 : 4;
+  for (let i = 0; i <= ticks; i++) {
+    const ts = from + (span * i) / ticks;
+    const anchor = i === 0 ? 'start' : i === ticks ? 'end' : 'middle';
+    const label = i === ticks ? 'Now' : formatTick(ts, detail.range);
+    svg.append(svgEl('text', { class: 'chart-tick', x: pad.l + (plotW * i) / ticks, y: height - 6, 'text-anchor': anchor }, label));
+  }
+  const path = points.map((p, i) => `${i ? 'L' : 'M'}${x(p.t).toFixed(1)} ${y(p.c).toFixed(1)}`).join(' ');
   svg.append(svgEl('path', { class: 'chart-line', d: path }));
-  svg.append(svgEl('circle', { class: 'chart-now', cx: x(points.length - 1), cy: y(points[points.length - 1].c), r: 3.5 }));
+  for (const point of points) {
+    const marker = svgEl('circle', { class: 'chart-now', cx: x(point.t), cy: y(point.c), r: 3.2, tabindex: 0 });
+    marker.append(svgEl('title', {}, `${point.c}% · ${formatMoment(point.t)}`));
+    svg.append(marker);
+  }
   box.append(svg);
-  box.setAttribute('aria-label', `${side} battery history: ${points[0].c}% to ${points[points.length - 1].c}%`);
+  box.setAttribute('aria-label', `${side} battery remaining percentage over time. Vertical axis: battery percentage. Horizontal axis: time. Select a point to inspect its timestamp and percentage.`);
 }
 
 function renderDetail() {
