@@ -415,32 +415,38 @@
         <div class="sheet-report" id="detail-works"></div>
         </div>
         <section class="detail-side-page" id="detail-page-left" hidden aria-label="Left half details">
-          <div class="detail-side-hero">
-            <span class="detail-side-label">LEFT</span>
-            <strong id="detail-left-pct">—</strong>
-            <span id="detail-left-status">—</span>
+          <div class="sheet-hero">
+            <span class="sheet-pct" id="detail-left-pct">—</span>
+            <span class="status-tag" id="detail-left-status-wrap"><i aria-hidden="true"></i><span id="detail-left-status">—</span></span>
           </div>
-          <dl class="facts detail-side-facts">
-            <div><dt>Battery</dt><dd id="detail-left-battery">—</dd></div>
-            <div><dt>Charging</dt><dd id="detail-left-charging">—</dd></div>
-            <div><dt>Voltage</dt><dd id="detail-left-voltage">—</dd></div>
+          <dl class="facts">
+            <div><dt>Time left</dt><dd id="detail-left-left">—</dd></div>
+            <div><dt>Drain rate</dt><dd id="detail-left-rate">—</dd></div>
+            <div><dt>Last charged</dt><dd id="detail-left-charged">—</dd></div>
             <div><dt>Last update</dt><dd id="detail-left-updated">—</dd></div>
+            <div id="detail-left-voltage-row" hidden><dt>Voltage</dt><dd id="detail-left-voltage">—</dd></div>
           </dl>
-          <p class="detail-history-note">左右個別の履歴データはまだ取得できないため、全体ページの履歴とは分けて表示しています。</p>
+          <div class="chart-head"><h3>Battery history</h3></div>
+          <div class="chart-wrap">
+            <p class="chart-empty">No separate left battery history is available yet.</p>
+          </div>
         </section>
         <section class="detail-side-page" id="detail-page-right" hidden aria-label="Right half details">
-          <div class="detail-side-hero">
-            <span class="detail-side-label">RIGHT</span>
-            <strong id="detail-right-pct">—</strong>
-            <span id="detail-right-status">—</span>
+          <div class="sheet-hero">
+            <span class="sheet-pct" id="detail-right-pct">—</span>
+            <span class="status-tag" id="detail-right-status-wrap"><i aria-hidden="true"></i><span id="detail-right-status">—</span></span>
           </div>
-          <dl class="facts detail-side-facts">
-            <div><dt>Battery</dt><dd id="detail-right-battery">—</dd></div>
-            <div><dt>Charging</dt><dd id="detail-right-charging">—</dd></div>
-            <div><dt>Voltage</dt><dd id="detail-right-voltage">—</dd></div>
+          <dl class="facts">
+            <div><dt>Time left</dt><dd id="detail-right-left">—</dd></div>
+            <div><dt>Drain rate</dt><dd id="detail-right-rate">—</dd></div>
+            <div><dt>Last charged</dt><dd id="detail-right-charged">—</dd></div>
             <div><dt>Last update</dt><dd id="detail-right-updated">—</dd></div>
+            <div id="detail-right-voltage-row" hidden><dt>Voltage</dt><dd id="detail-right-voltage">—</dd></div>
           </dl>
-          <p class="detail-history-note">左右個別の履歴データはまだ取得できないため、全体ページの履歴とは分けて表示しています。</p>
+          <div class="chart-head"><h3>Battery history</h3></div>
+          <div class="chart-wrap">
+            <p class="chart-empty">No separate right battery history is available yet.</p>
+          </div>
         </section>
       </aside>
     </div>
