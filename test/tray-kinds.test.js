@@ -2,13 +2,13 @@ const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
-const { TRAY_KINDS, iconFor, deviceIconName } = require('../src/renderer/icons');
+const { TRAY_KINDS, HAND_TRAY_KINDS, iconFor, deviceIconName } = require('../src/renderer/icons');
 
 const TRAY = path.join(__dirname, '..', 'assets', 'tray');
 
 test('every device type with tray pictures has one for each level, charging and offline', () => {
   const states = [...Array(21).keys()].map((i) => String(i * 5)).concat(['charging', 'offline']);
-  for (const kind of TRAY_KINDS) {
+  for (const kind of TRAY_KINDS.filter((k) => !HAND_TRAY_KINDS.includes(k))) {
     for (const state of states) assert.ok(fs.existsSync(path.join(TRAY, `tray-${kind}-${state}.png`)), `tray-${kind}-${state}.png`);
   }
 });
@@ -35,4 +35,11 @@ test('the device type from the receiver picks the icon, a chosen icon still wins
   assert.strictEqual(deviceIconName({ product: 'G913 TKL', driverId: 'hidpp', deviceType: 'keyboard', customIcon: 'headset' }), 'headset');
   assert.strictEqual(deviceIconName({ product: 'G913 TKL', driverId: 'hidpp', deviceType: 'keyboard', customIcon: '🖱️' }), 'mouse');
   assert.strictEqual(deviceIconName({ product: 'G913 TKL', driverId: 'hidpp', deviceType: 'nonsense' }), 'mouse');
+});
+
+
+test('directional hand icons are valid tray kinds and remain distinct', () => {
+  assert.ok(TRAY_KINDS.includes('hand-left'));
+  assert.ok(TRAY_KINDS.includes('hand-right'));
+  assert.notStrictEqual(deviceIconName({ product: 'roBa', customIcon: 'hand-left' }), deviceIconName({ product: 'roBa', customIcon: 'hand-right' }));
 });

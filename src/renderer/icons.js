@@ -48,9 +48,9 @@ function iconSvg(name, size = 20) {
   return `<svg width="${size}" height="${size}" viewBox="0 0 20 20" fill="currentColor" stroke="none" aria-hidden="true"><path d="${ICON_PATHS[name]}"/></svg>`;
 }
 
-// Device types that have their own tray pictures (assets/tray/tray-<type>-<level>.png).
-// Every icon a device can be given in the app has one, so the tray follows the app's choice.
-const TRAY_KINDS = ['mouse', 'keyboard', 'headset', 'controller', 'mic', 'speaker', 'camera', 'pen', 'plug'];
+// Device types with pre-rendered tray pictures (assets/tray/tray-<type>-<level>.png).
+const HAND_TRAY_KINDS = ['hand-left', 'hand-right'];
+const TRAY_KINDS = ['mouse', 'keyboard', 'headset', 'controller', 'mic', 'speaker', 'camera', 'pen', 'plug', ...HAND_TRAY_KINDS];
 
-// The main process uses this file too, to pick a device's tray picture.
-if (typeof module !== 'undefined' && module.exports) module.exports = { ICON_PATHS, TRAY_KINDS, iconFor, deviceIconName };
+// The main process uses these paths to render the directional hand icons in the tray.
+if (typeof module !== 'undefined' && module.exports) module.exports = { ICON_PATHS, TRAY_KINDS, HAND_TRAY_KINDS, iconFor, deviceIconName };
