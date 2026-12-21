@@ -243,6 +243,7 @@ function renderDetail() {
   document.getElementById('detail-page-whole').hidden = split;
   document.getElementById('detail-page-left').hidden = !split;
   document.getElementById('detail-page-right').hidden = !split;
+  document.querySelector('.detail-split-overview').hidden = !split;
   document.getElementById('detail-sheet').classList.toggle('is-split-detail', !!split);
   document.getElementById('detail-sheet').classList.toggle('is-single-detail', !split);
   if (split) {
