@@ -4,7 +4,7 @@ const { app, BrowserWindow } = require('electron');
 const fs = require('fs');
 const path = require('path');
 const { flat } = require('./brand-marks');
-const { TRAY_KINDS } = require('../src/renderer/icons');
+const { TRAY_KINDS, ICON_PATHS } = require('../src/renderer/icons');
 
 const ASSETS = path.join(__dirname, '..', 'assets');
 if (!fs.existsSync(ASSETS)) fs.mkdirSync(ASSETS, { recursive: true });
@@ -93,14 +93,14 @@ const trayDrawScript = (size, fill, color, charging, offline, ink = INK.dark) =>
 
 // A simple device picture drawn on a 32-unit grid with a level bar under it, in the same colours,
 // and a bolt in the corner while charging. Plain strokes and fills, so it stays sharp at 16px.
-const DRAW_TRAY_KIND = `function drawTrayKind(x, s, kind, fill, color, charging, offline, inks) {
+const DRAW_TRAY_KIND = `function drawTrayKind(x, s, kind, fill, color, charging, offline, inks, handPath) {
   const u = s / 32;
   const ink = offline ? inks[1] : inks[0];
   x.save(); x.scale(u, u);
   x.strokeStyle = ink; x.fillStyle = ink; x.lineWidth = 2.5; x.lineCap = 'round'; x.lineJoin = 'round';
   const rr = (a, b, w, h, r) => { x.beginPath(); x.roundRect(a, b, w, h, r); };
   const line = (...p) => { x.beginPath(); x.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) x.lineTo(p[i], p[i + 1]); x.stroke(); };
-  if (kind === 'mouse') {
+  if (kind === 'hand-left' || kind === 'hand-right') {\n    // Rasterize the hand into the PNG at build time; Windows' tray cannot reliably load SVG data URLs.\n    x.save(); x.translate(2, 1); x.scale(1.35, 1.35);\n    x.fill(new Path2D(handPath));\n    x.restore();\n  } else if (kind === 'mouse') {
     rr(10.25, 1.75, 11.5, 19.5, 5.75); x.stroke();
     line(16, 5.5, 16, 9);
   } else if (kind === 'keyboard') {
@@ -149,7 +149,7 @@ const trayKindScript = (size, kind, fill, color, charging, offline, ink = INK.da
 (() => {
   ${DRAW_TRAY_KIND}
   const c = document.createElement('canvas'); c.width = ${size}; c.height = ${size};
-  drawTrayKind(c.getContext('2d'), ${size}, ${JSON.stringify(kind)}, ${fill}, ${JSON.stringify(color)}, ${charging}, ${offline}, ${JSON.stringify(ink)});
+  drawTrayKind(c.getContext('2d'), ${size}, ${JSON.stringify(kind)}, ${fill}, ${JSON.stringify(color)}, ${charging}, ${offline}, ${JSON.stringify(ink)}, ${JSON.stringify(ICON_PATHS[kind] || '')});
   return c.toDataURL('image/png');
 })()
 `;
