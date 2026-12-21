@@ -74,6 +74,21 @@ function chargingSpans(points) {
   return spans;
 }
 
+function averageSideHistory(dev) {
+  const left = (dev.sideHistories && dev.sideHistories.left) || [];
+  const right = (dev.sideHistories && dev.sideHistories.right) || [];
+  const tolerance = 5 * 60 * 1000;
+  const rows = [];
+  for (const point of left) {
+    const match = right.reduce((best, item) =>
+      !best || Math.abs(item.t - point.t) < Math.abs(best.t - point.t) ? item : best, null);
+    if (match && Math.abs(match.t - point.t) <= tolerance) {
+      rows.push({ t: Math.max(point.t, match.t), c: Math.round((point.c + match.c) / 2), ch: !!(point.charging || match.charging) });
+    }
+  }
+  return rows.sort((a, b) => a.t - b.t);
+}
+
 function renderChart() {
   const dev = state.saved[detail.id];
   if (!dev) return;
@@ -88,7 +103,13 @@ function renderChart() {
   const xOf = (t) => CHART_PAD.left + ((t - from) / span) * plotW;
   const yOf = (c) => CHART_PAD.top + (1 - Math.max(0, Math.min(100, c)) / 100) * plotH;
 
-  detail.points = (dev.history || [])
+  const split = dev.splitDevice === true && dev.lastReadings && (dev.lastReadings.left || dev.lastReadings.right);
+  const history = split
+    ? detail.page === 'left' ? ((dev.sideHistories && dev.sideHistories.left) || [])
+      : detail.page === 'right' ? ((dev.sideHistories && dev.sideHistories.right) || [])
+        : averageSideHistory(dev)
+    : (dev.history || []);
+  detail.points = history
     .filter((p) => p.t >= from)
     .map((p) => ({ ...p, x: xOf(p.t), y: yOf(p.c) }));
   detail.hover = null;
@@ -210,23 +231,43 @@ function renderSideHistory(side) {
   const empty = document.getElementById(`detail-${side}-chart-empty`);
   if (!box || !empty) return;
   const history = (state.saved[detail.id].sideHistories && state.saved[detail.id].sideHistories[side]) || [];
-  const points = history.filter((p) => p.t >= Date.now() - RANGES[detail.range]);
+  const now = Date.now();
+  const span = RANGES[detail.range];
+  const from = now - span;
+  const points = history.filter((p) => p.t >= from).sort((a, b) => a.t - b.t);
   const width = box.clientWidth || 300;
-  const height = 112;
+  const height = CHART_HEIGHT;
+  const pad = { l: 36, r: 10, t: 10, b: 24 };
+  const plotW = width - pad.l - pad.r;
+  const plotH = height - pad.t - pad.b;
+  const x = (t) => pad.l + ((t - from) / span) * plotW;
+  const y = (v) => pad.t + (1 - Math.max(0, Math.min(100, v)) / 100) * plotH;
   box.replaceChildren();
   if (points.length < 2) { box.hidden = true; empty.hidden = false; return; }
   box.hidden = false;
   empty.hidden = true;
-  const pad = { l: 8, r: 8, t: 8, b: 8 };
-  const x = (i) => pad.l + (i / (points.length - 1)) * (width - pad.l - pad.r);
-  const y = (v) => pad.t + (1 - Math.max(0, Math.min(100, v)) / 100) * (height - pad.t - pad.b);
-  const path = points.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(p.c).toFixed(1)}`).join(' ');
-  const svg = svgEl('svg', { width, height, viewBox: `0 0 ${width} ${height}`, 'aria-hidden': 'true' });
-  for (const level of [20, 50, 80]) svg.append(svgEl('line', { class: 'chart-grid', x1: pad.l, x2: width - pad.r, y1: y(level), y2: y(level) }));
+  const svg = svgEl('svg', { width, height, viewBox: `0 0 ${width} ${height}`, 'aria-hidden': 'false' });
+  for (const level of [0, 50, 100]) {
+    const yy = y(level);
+    svg.append(svgEl('line', { class: 'chart-grid', x1: pad.l, x2: width - pad.r, y1: yy, y2: yy }));
+    svg.append(svgEl('text', { class: 'chart-tick', x: pad.l - 8, y: yy + 3.5, 'text-anchor': 'end' }, `${level}%`));
+  }
+  const ticks = detail.range === 'week' ? 7 : 4;
+  for (let i = 0; i <= ticks; i++) {
+    const ts = from + (span * i) / ticks;
+    const anchor = i === 0 ? 'start' : i === ticks ? 'end' : 'middle';
+    const label = i === ticks ? 'Now' : formatTick(ts, detail.range);
+    svg.append(svgEl('text', { class: 'chart-tick', x: pad.l + (plotW * i) / ticks, y: height - 6, 'text-anchor': anchor }, label));
+  }
+  const path = points.map((p, i) => `${i ? 'L' : 'M'}${x(p.t).toFixed(1)} ${y(p.c).toFixed(1)}`).join(' ');
   svg.append(svgEl('path', { class: 'chart-line', d: path }));
-  svg.append(svgEl('circle', { class: 'chart-now', cx: x(points.length - 1), cy: y(points[points.length - 1].c), r: 3.5 }));
+  for (const point of points) {
+    const marker = svgEl('circle', { class: 'chart-now', cx: x(point.t), cy: y(point.c), r: 3.2, tabindex: 0 });
+    marker.append(svgEl('title', {}, `${point.c}% · ${formatMoment(point.t)}`));
+    svg.append(marker);
+  }
   box.append(svg);
-  box.setAttribute('aria-label', `${side} battery history: ${points[0].c}% to ${points[points.length - 1].c}%`);
+  box.setAttribute('aria-label', `${side} battery remaining percentage over time. Vertical axis: battery percentage. Horizontal axis: time. Select a point to inspect its timestamp and percentage.`);
 }
 
 function renderDetail() {
@@ -234,21 +275,36 @@ function renderDetail() {
   if (!dev) { closeDetail(); return; }
 
   const split = dev.splitDevice === true && dev.lastReadings && (dev.lastReadings.left || dev.lastReadings.right);
-  const pct = dev.lastReading ? dev.lastReading.capacity : null;
-  const status = statusOf(dev);
+  const leftReading = split ? dev.lastReadings.left : null;
+  const rightReading = split ? dev.lastReadings.right : null;
+  const validPcts = [leftReading, rightReading].filter((r) => r && Number.isFinite(r.capacity)).map((r) => r.capacity);
+  const averagePct = validPcts.length === 2 ? Math.round(validPcts.reduce((sum, value) => sum + value, 0) / 2) : null;
+  const averageHistory = split ? averageSideHistory(dev) : [];
+  const displayHistory = split ? averageHistory : (dev.history || []);
+  const pct = split ? averagePct : (dev.lastReading ? dev.lastReading.capacity : null);
+  const status = split
+    ? (!validPcts.length ? { label: 'Waiting for a reading', tone: 'off' }
+      : dev.online === false ? { label: 'Not connected', tone: 'off' }
+        : [leftReading, rightReading].some((r) => r && r.charging) ? { label: 'Charging', tone: 'good' }
+          : { label: 'Connected', tone: 'good' })
+    : statusOf(dev);
   const pages = document.getElementById('detail-pages');
-  // Single-battery devices get the single-device layout. Devices with independently
-  // read left/right batteries get a dedicated side-by-side layout (not tabs).
-  pages.hidden = true;
-  document.getElementById('detail-page-whole').hidden = split;
-  document.getElementById('detail-page-left').hidden = !split;
-  document.getElementById('detail-page-right').hidden = !split;
+  // Multi-connection devices expose an overall view and independently selectable
+  // left/right views. Single-battery devices retain the original one-page detail.
+  pages.hidden = !split;
+  const selectedPage = split ? detail.page : 'whole';
+  document.querySelectorAll('#detail-pages button').forEach((button) => {
+    const active = button.dataset.detailPage === selectedPage;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', String(active));
+  });
+  document.getElementById('detail-page-whole').hidden = selectedPage !== 'whole';
+  document.getElementById('detail-page-left').hidden = !split || selectedPage !== 'left';
+  document.getElementById('detail-page-right').hidden = !split || selectedPage !== 'right';
   document.querySelector('.detail-split-overview').hidden = !split;
   document.getElementById('detail-sheet').classList.toggle('is-split-detail', !!split);
   document.getElementById('detail-sheet').classList.toggle('is-single-detail', !split);
   if (split) {
-    const leftReading = dev.lastReadings.left;
-    const rightReading = dev.lastReadings.right;
     const fmtPct = (r) => r && Number.isFinite(r.capacity) ? `${r.capacity}%` : '—';
     const fmtVoltage = (r) => r && Number.isFinite(r.voltageMv) ? `${(r.voltageMv / 1000).toFixed(2)} V` : '—';
     const fmtSideStatus = (r) => !r ? 'No reading' : dev.online === false ? 'Offline' : r.charging ? 'Charging' : 'Connected';
@@ -283,13 +339,6 @@ function renderDetail() {
         ? dev.staleAlertDays
         : currentSettings.notifyStale ? (currentSettings.notifyStaleDays ?? STALE_DEFAULT_DAYS) : 0;
       const ageMs = reading && reading.at ? Date.now() - reading.at : Infinity;
-      const sideAlert = document.getElementById(`detail-${side}-alert`);
-      const notices = [];
-      if (lowAlert) notices.push('Low battery');
-      if (staleDays > 0 && ageMs > staleDays * 86400000) notices.push('Old reading');
-      sideAlert.hidden = notices.length === 0;
-      sideAlert.textContent = notices.join(' · ');
-      sideAlert.dataset.tone = lowAlert ? 'bad' : 'warn';
       renderSideHistory(side);
       const voltageRow = document.getElementById(`detail-${side}-voltage-row`);
       voltageRow.hidden = !(reading && Number.isFinite(reading.voltageMv));
@@ -298,12 +347,15 @@ function renderDetail() {
     // The split layout has no synthetic combined percentage: each side is shown
     // only from its own independently-read battery record.
   }
-  const charging = isCharging(dev);
-  const offline = isOffline(dev);
-  const rate = drainRatePerHour(dev.history);
-  const hoursLeft = estimateHoursLeft(dev.history, pct);
-  const charged = lastChargedAt(dev.history);
-  const voltage = dev.lastReading && dev.lastReading.voltageMv;
+  const charging = split ? [leftReading, rightReading].some((r) => r && r.charging) : isCharging(dev);
+  const offline = split ? dev.online === false : isOffline(dev);
+  const rate = drainRatePerHour(displayHistory);
+  const hoursLeft = estimateHoursLeft(displayHistory, pct);
+  const charged = lastChargedAt(displayHistory);
+  const voltage = split
+    ? (leftReading && rightReading && Number.isFinite(leftReading.voltageMv) && Number.isFinite(rightReading.voltageMv)
+      ? Math.round((leftReading.voltageMv + rightReading.voltageMv) / 2) : null)
+    : (dev.lastReading && dev.lastReading.voltageMv);
 
   paintDeviceIcon(document.getElementById('detail-icon'), dev);
   setText('detail-name', dev.customName || dev.product || 'Device');
@@ -314,12 +366,17 @@ function renderDetail() {
 
   let left = 'Still learning';
   if (charging) left = 'Charging';
-  else if (offline || !hasRecentReading(dev)) left = '—';
+  else if (split
+    ? offline || !hasRecentReading({ lastReadingAt: Math.max(leftReading && leftReading.at || 0, rightReading && rightReading.at || 0) })
+    : offline || !hasRecentReading(dev)) left = '—';
   else if (hoursLeft != null) left = `~${formatDuration(hoursLeft)}`;
   setText('detail-left', left);
   setText('detail-rate', formatRate(rate));
   setText('detail-charged', charging ? 'Now' : charged ? timeAgo(charged) : 'Not recently');
-  setText('detail-updated', timeAgo(dev.lastReadingAt));
+  const updatedAt = split
+    ? Math.max(leftReading && leftReading.at || 0, rightReading && rightReading.at || 0)
+    : dev.lastReadingAt;
+  setText('detail-updated', timeAgo(updatedAt));
   document.getElementById('detail-voltage-row').hidden = !voltage;
   if (voltage) setText('detail-voltage', `${(voltage / 1000).toFixed(2)} V`);
   // Earbuds report each earbud and the case; the card shows only the lower earbud.
@@ -399,6 +456,7 @@ async function saveStaleAlert(days) {
 function openDetail(id) {
   clearTimeout(detail.closing);
   detail.id = id;
+  detail.page = 'whole';
   scrim.hidden = false;
   sheet.hidden = false;
   sheet.classList.remove('closing');
@@ -438,6 +496,7 @@ document.querySelectorAll('#detail-pages button').forEach((button) => {
     renderDetail();
     positionSegThumbs(sheet);
     if (detail.page === 'whole') renderChart();
+    else renderSideHistory(detail.page);
   });
 });
 
@@ -447,13 +506,16 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') closeDetail();
 });
 
-document.querySelectorAll('#detail-range button').forEach((button) => {
+document.querySelectorAll('#detail-range button, #detail-left-range button, #detail-right-range button').forEach((button) => {
   button.addEventListener('click', () => {
     detail.range = button.dataset.value;
-    document.querySelectorAll('#detail-range button').forEach((b) => b.classList.toggle('active', b === button));
+    document.querySelectorAll('#detail-range button, #detail-left-range button, #detail-right-range button')
+      .forEach((b) => b.classList.toggle('active', b.dataset.value === detail.range));
     positionSegThumbs(sheet);
     hidePoint();
     renderChart();
+    renderSideHistory('left');
+    renderSideHistory('right');
   });
 });
 

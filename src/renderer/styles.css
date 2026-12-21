@@ -999,18 +999,18 @@ body.reduce-motion .device-card::after { display: none; } /* no cursor-tracked g
 }
 
 
-/* Dedicated detail layouts: preserve the existing device artwork and change only the layout. */
+/* Multi-connection details use selectable overall/left/right pages in one panel. */
 #detail-sheet.is-split-detail {
-  width: min(820px, 100%);
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr);
-  align-content: start;
-  gap: 0 18px;
+  width: min(400px, 100%);
+  display: block;
 }
-#detail-sheet.is-split-detail .sheet-head { grid-column: 1 / -1; }
-#detail-sheet.is-split-detail #detail-page-left,
-#detail-sheet.is-split-detail #detail-page-right {
+#detail-sheet.is-split-detail .detail-pages {
+  display: flex;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+#detail-sheet.is-split-detail .detail-side-page {
   display: block;
   min-width: 0;
   padding: 0 2px 18px;
@@ -1031,13 +1031,10 @@ body.reduce-motion .device-card::after { display: none; } /* no cursor-tracked g
 #detail-sheet.is-split-detail .chart-head { margin-top: 12px; }
 #detail-sheet.is-split-detail .chart-wrap { min-width: 0; }
 #detail-sheet.is-split-detail .chart-empty { white-space: normal; }
+#detail-sheet.is-split-detail .detail-side-page[hidden],
+#detail-sheet.is-split-detail #detail-page-whole[hidden] { display: none; }
 @media (max-width: 700px) {
-  #detail-sheet.is-split-detail {
-    width: 100%;
-    grid-template-columns: minmax(0, 1fr);
-    overflow-y: auto;
-  }
-  #detail-sheet.is-split-detail .sheet-head { grid-column: 1; }
+  #detail-sheet.is-split-detail { width: 100%; overflow-y: auto; }
 }
 
 
