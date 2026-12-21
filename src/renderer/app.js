@@ -854,7 +854,7 @@ function startRename(card, dev) {
 // ---------- change icon ----------
 
 // Picking one stores a customIcon override; "Auto" clears it and falls back to the automatic icon (deviceIconName).
-const ICON_CHOICES = [['mouse', 'Mouse'], ['keyboard', 'Keyboard'], ['headset', 'Headset'], ['mic', 'Microphone'], ['speaker', 'Speaker'], ['camera', 'Camera'], ['controller', 'Controller'], ['pen', 'Pen'], ['hand-left', 'Left hand'], ['hand-right', 'Right hand']];
+const ICON_CHOICES = [['mouse', 'Mouse'], ['keyboard', 'Keyboard'], ['keyboard-left25', 'Keyboard tilted left 25°'], ['keyboard-right25', 'Keyboard tilted right 25°'], ['headset', 'Headset'], ['mic', 'Microphone'], ['speaker', 'Speaker'], ['camera', 'Camera'], ['controller', 'Controller'], ['pen', 'Pen'], ['hand-left', 'Left hand'], ['hand-right', 'Right hand']];
 
 function openIconPicker(card, dev, side = null) {
   document.querySelectorAll('.icon-picker').forEach((p) => p.remove()); // one at a time
