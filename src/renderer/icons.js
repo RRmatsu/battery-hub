@@ -50,7 +50,7 @@ function iconSvg(name, size = 20) {
 
 // Device types that have their own tray pictures (assets/tray/tray-<type>-<level>.png).
 // Every icon a device can be given in the app has one, so the tray follows the app's choice.
-const TRAY_KINDS = ['mouse', 'keyboard', 'headset', 'controller', 'mic', 'speaker', 'camera', 'pen', 'plug'];
+const TRAY_KINDS = ['mouse', 'keyboard', 'headset', 'controller', 'mic', 'speaker', 'camera', 'pen', 'plug', 'hand-left', 'hand-right'];
 
 // The main process uses this file too, to pick a device's tray picture.
 if (typeof module !== 'undefined' && module.exports) module.exports = { ICON_PATHS, TRAY_KINDS, iconFor, deviceIconName };
