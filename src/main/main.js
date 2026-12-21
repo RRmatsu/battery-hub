@@ -169,7 +169,7 @@ function pushTray(deviceState) {
     try {
       const baseName = deviceState.customName || deviceState.product || 'Device';
       const split = deviceState.lastReadings;
-      if (split && (split.left || split.right)) {
+      if (deviceState.splitDevice === true && split && (split.left || split.right)) {
         // roBa is one Battery Hub device, but its two halves get independent Windows tray icons.
         tray.removeDevice(deviceState.id);
         for (const side of ['left', 'right']) {
