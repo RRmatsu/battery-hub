@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
-const { TRAY_KINDS, iconFor, deviceIconName } = require('../src/renderer/icons');
+const { TRAY_KINDS, ICON_PATHS, iconFor, deviceIconName } = require('../src/renderer/icons');
 
 const TRAY = path.join(__dirname, '..', 'assets', 'tray');
 
@@ -20,7 +20,7 @@ test('the tray picks the type the card shows, including a chosen icon', () => {
   assert.strictEqual(deviceIconName({ product: 'Razer Barracuda X Chroma', driverId: 'tabled' }), 'headset');
 });
 
-test('a Logitech G keyboard named "Keyboard" is a keyboard, mice stay mice', () => {
+test('tilted keyboard choices resolve to their own tray icon kinds', () => {\n  assert.ok(ICON_PATHS['keyboard-left25']);\n  assert.ok(ICON_PATHS['keyboard-right25']);\n  assert.strictEqual(deviceIconName({ product: 'Keyboard', customIcon: 'keyboard-left25' }), 'keyboard-left25');\n  assert.strictEqual(deviceIconName({ product: 'Keyboard', customIcon: 'keyboard-right25' }), 'keyboard-right25');\n});\n\ntest('a Logitech G keyboard named "Keyboard" is a keyboard, mice stay mice', () => {
   assert.strictEqual(iconFor('G913 TKL LIGHTSPEED Wireless RGB Mechanical Gaming Keyboard', 'hidpp'), 'keyboard');
   assert.strictEqual(iconFor('G502 X LIGHTSPEED', 'hidpp'), 'mouse');
   assert.strictEqual(iconFor('G903', 'hidpp'), 'mouse');
