@@ -205,6 +205,30 @@ function formatRate(rate) {
   return daily >= 100 ? `${rate.toFixed(1)}% an hour` : `${daily.toFixed(1)}% a day`;
 }
 
+function renderSideHistory(side) {
+  const box = document.getElementById(`detail-${side}-chart`);
+  const empty = document.getElementById(`detail-${side}-chart-empty`);
+  if (!box || !empty) return;
+  const history = (state.saved[detail.id].sideHistories && state.saved[detail.id].sideHistories[side]) || [];
+  const points = history.filter((p) => p.t >= Date.now() - RANGES[detail.range]);
+  const width = box.clientWidth || 300;
+  const height = 112;
+  box.replaceChildren();
+  if (points.length < 2) { box.hidden = true; empty.hidden = false; return; }
+  box.hidden = false;
+  empty.hidden = true;
+  const pad = { l: 8, r: 8, t: 8, b: 8 };
+  const x = (i) => pad.l + (i / (points.length - 1)) * (width - pad.l - pad.r);
+  const y = (v) => pad.t + (1 - Math.max(0, Math.min(100, v)) / 100) * (height - pad.t - pad.b);
+  const path = points.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(p.c).toFixed(1)}`).join(' ');
+  const svg = svgEl('svg', { width, height, viewBox: `0 0 ${width} ${height}`, 'aria-hidden': 'true' });
+  for (const level of [20, 50, 80]) svg.append(svgEl('line', { class: 'chart-grid', x1: pad.l, x2: width - pad.r, y1: y(level), y2: y(level) }));
+  svg.append(svgEl('path', { class: 'chart-line', d: path }));
+  svg.append(svgEl('circle', { class: 'chart-now', cx: x(points.length - 1), cy: y(points[points.length - 1].c), r: 3.5 }));
+  box.append(svg);
+  box.setAttribute('aria-label', `${side} battery history: ${points[0].c}% to ${points[points.length - 1].c}%`);
+}
+
 function renderDetail() {
   const dev = state.saved[detail.id];
   if (!dev) { closeDetail(); return; }
@@ -213,16 +237,15 @@ function renderDetail() {
   const pct = dev.lastReading ? dev.lastReading.capacity : null;
   const status = statusOf(dev);
   const pages = document.getElementById('detail-pages');
-  pages.hidden = !split;
-  if (!split) detail.page = 'whole';
-  document.getElementById('detail-page-whole').hidden = split && detail.page !== 'whole';
-  document.getElementById('detail-page-left').hidden = !split || detail.page !== 'left';
-  document.getElementById('detail-page-right').hidden = !split || detail.page !== 'right';
-  pages.querySelectorAll('button').forEach((b) => {
-    const active = b.dataset.detailPage === detail.page;
-    b.classList.toggle('active', active);
-    b.setAttribute('aria-pressed', String(active));
-  });
+  // Single-battery devices get the single-device layout. Devices with independently
+  // read left/right batteries get a dedicated side-by-side layout (not tabs).
+  pages.hidden = true;
+  document.getElementById('detail-page-whole').hidden = split;
+  document.getElementById('detail-page-left').hidden = !split;
+  document.getElementById('detail-page-right').hidden = !split;
+  document.querySelector('.detail-split-overview').hidden = !split;
+  document.getElementById('detail-sheet').classList.toggle('is-split-detail', !!split);
+  document.getElementById('detail-sheet').classList.toggle('is-single-detail', !split);
   if (split) {
     const leftReading = dev.lastReadings.left;
     const rightReading = dev.lastReadings.right;
@@ -254,13 +277,26 @@ function renderDetail() {
       setText(`detail-${side}-rate`, formatRate(sideRate));
       setText(`detail-${side}-charged`, sideCharging ? 'Now' : sideChargedAt ? timeAgo(sideChargedAt) : 'Not recently');
       setText(`detail-${side}-updated`, reading && reading.at ? timeAgo(reading.at) : '—');
+      const threshold = typeof dev.alertThreshold === 'number' ? dev.alertThreshold : (currentSettings.notifyThreshold ?? 20);
+      const lowAlert = currentSettings.notifyEnabled !== false && sidePct != null && sidePct <= threshold;
+      const staleDays = typeof dev.staleAlertDays === 'number'
+        ? dev.staleAlertDays
+        : currentSettings.notifyStale ? (currentSettings.notifyStaleDays ?? STALE_DEFAULT_DAYS) : 0;
+      const ageMs = reading && reading.at ? Date.now() - reading.at : Infinity;
+      const sideAlert = document.getElementById(`detail-${side}-alert`);
+      const notices = [];
+      if (lowAlert) notices.push('Low battery');
+      if (staleDays > 0 && ageMs > staleDays * 86400000) notices.push('Old reading');
+      sideAlert.hidden = notices.length === 0;
+      sideAlert.textContent = notices.join(' · ');
+      sideAlert.dataset.tone = lowAlert ? 'bad' : 'warn';
+      renderSideHistory(side);
       const voltageRow = document.getElementById(`detail-${side}-voltage-row`);
       voltageRow.hidden = !(reading && Number.isFinite(reading.voltageMv));
       setText(`detail-${side}-voltage`, fmtVoltage(reading));
     }
-    setText('detail-pct', `L ${fmtPct(leftReading)}  /  R ${fmtPct(rightReading)}`);
-    setText('detail-status', dev.online === false ? 'Offline' : 'Left / right monitoring');
-    document.getElementById('detail-status-wrap').dataset.tone = dev.online === false ? 'off' : 'good';
+    // The split layout has no synthetic combined percentage: each side is shown
+    // only from its own independently-read battery record.
   }
   const charging = isCharging(dev);
   const offline = isOffline(dev);
