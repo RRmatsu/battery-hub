@@ -278,7 +278,7 @@ function renderDetail() {
   const leftReading = split ? dev.lastReadings.left : null;
   const rightReading = split ? dev.lastReadings.right : null;
   const validPcts = [leftReading, rightReading].filter((r) => r && Number.isFinite(r.capacity)).map((r) => r.capacity);
-  const averagePct = validPcts.length ? Math.round(validPcts.reduce((sum, value) => sum + value, 0) / validPcts.length) : null;
+  const averagePct = validPcts.length === 2 ? Math.round(validPcts.reduce((sum, value) => sum + value, 0) / 2) : null;
   const averageHistory = split ? averageSideHistory(dev) : [];
   const displayHistory = split ? averageHistory : (dev.history || []);
   const pct = split ? averagePct : (dev.lastReading ? dev.lastReading.capacity : null);
