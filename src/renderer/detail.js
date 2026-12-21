@@ -213,16 +213,14 @@ function renderDetail() {
   const pct = dev.lastReading ? dev.lastReading.capacity : null;
   const status = statusOf(dev);
   const pages = document.getElementById('detail-pages');
-  pages.hidden = !split;
-  if (!split) detail.page = 'whole';
-  document.getElementById('detail-page-whole').hidden = split && detail.page !== 'whole';
-  document.getElementById('detail-page-left').hidden = !split || detail.page !== 'left';
-  document.getElementById('detail-page-right').hidden = !split || detail.page !== 'right';
-  pages.querySelectorAll('button').forEach((b) => {
-    const active = b.dataset.detailPage === detail.page;
-    b.classList.toggle('active', active);
-    b.setAttribute('aria-pressed', String(active));
-  });
+  // Single-battery devices get the single-device layout. Devices with independently
+  // read left/right batteries get a dedicated side-by-side layout (not tabs).
+  pages.hidden = true;
+  document.getElementById('detail-page-whole').hidden = split;
+  document.getElementById('detail-page-left').hidden = !split;
+  document.getElementById('detail-page-right').hidden = !split;
+  document.getElementById('detail-sheet').classList.toggle('is-split-detail', !!split);
+  document.getElementById('detail-sheet').classList.toggle('is-single-detail', !split);
   if (split) {
     const leftReading = dev.lastReadings.left;
     const rightReading = dev.lastReadings.right;
@@ -258,9 +256,8 @@ function renderDetail() {
       voltageRow.hidden = !(reading && Number.isFinite(reading.voltageMv));
       setText(`detail-${side}-voltage`, fmtVoltage(reading));
     }
-    setText('detail-pct', `L ${fmtPct(leftReading)}  /  R ${fmtPct(rightReading)}`);
-    setText('detail-status', dev.online === false ? 'Offline' : 'Left / right monitoring');
-    document.getElementById('detail-status-wrap').dataset.tone = dev.online === false ? 'off' : 'good';
+    // The split layout has no synthetic combined percentage: each side is shown
+    // only from its own independently-read battery record.
   }
   const charging = isCharging(dev);
   const offline = isOffline(dev);
