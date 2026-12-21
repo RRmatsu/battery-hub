@@ -43,6 +43,16 @@ function routesOf(card) {
   return routes.sort((a, b) => Number(isWindowsRoute(a.id)) - Number(isWindowsRoute(b.id)));
 }
 
+// A split layout is based on the saved pair of explicit left/right BLE routes,
+// never on leftover historical readings from a previous poll or app version.
+function hasSplitBatteryRoutes(card) {
+  const sides = new Set(routesOf(card).map((route) => {
+    const match = /^ble:[0-9a-f]{12}:(left|right)$/i.exec(route.id);
+    return match ? match[1].toLowerCase() : null;
+  }).filter(Boolean));
+  return sides.has('left') && sides.has('right');
+}
+
 // The card that survives a merge keeps the user's name, then the longest history.
 function keeperOf(cards) {
   const score = (c) => (c.customName ? 1e6 : 0) + (c.history || []).length;
@@ -107,4 +117,4 @@ function planSerialMoves(devices, live) {
   return moves;
 }
 
-module.exports = { identityOf, address, routesOf, bleMacOfRoute, planMerges, planReceiverMoves, planSerialMoves };
+module.exports = { identityOf, address, routesOf, hasSplitBatteryRoutes, bleMacOfRoute, planMerges, planReceiverMoves, planSerialMoves };

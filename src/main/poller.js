@@ -1,5 +1,5 @@
 const { driverById, detectDriver } = require('./hid/drivers');
-const { identityOf, routesOf, bleMacOfRoute, planMerges, planReceiverMoves, planSerialMoves } = require('./identity');
+const { identityOf, routesOf, hasSplitBatteryRoutes, bleMacOfRoute, planMerges, planReceiverMoves, planSerialMoves } = require('./identity');
 const cable = require('./hid/cable');
 const system = require('./system-batteries');
 const hidClient = require('./hid/hid-client');
@@ -416,6 +416,7 @@ function commitSplitReading(id, side, reading, onUpdate) {
   // of each half and record that aggregate in the same rolling history as other devices.
   const summary = summarizeSplitReadings(lastReadings);
   const patch = {
+    splitDevice: true,
     lastReadings,
     sideHistories,
     lastReading: summary ? { ...summary } : { ...reading, charging },
@@ -458,6 +459,22 @@ async function pollAllDevices(onUpdate, only = null) {
     const cfg = saved[id];
     if (!isTracked(id)) continue;
     const routes = routesOf(cfg);
+    const splitDevice = hasSplitBatteryRoutes(cfg);
+    // Migrate cards created by earlier builds: stale side readings must not turn a
+    // normal mouse/headset into a two-slot card or leave L/R tray entries behind.
+    const hasStaleSplitData = !splitDevice && (cfg.lastReadings || cfg.sideHistories);
+    if (cfg.splitDevice !== splitDevice || hasStaleSplitData) {
+      const patch = { splitDevice };
+      if (!splitDevice) {
+        patch.lastReadings = null;
+        patch.sideHistories = null;
+      }
+      store.upsertDevice(id, patch);
+      // Only broadcast a migration when it changes visible stale split data. Merely
+      // adding splitDevice:false to an ordinary card is bookkeeping, not a reading;
+      // broadcasting it here can race with removal/hiding during an in-flight read.
+      if (hasStaleSplitData || cfg.splitDevice === true) onUpdate({ ...cfg, ...patch });
+    }
 
     // roBa exposes one BLE route per split half. Read both rather than stopping at the
     // first successful route, and keep both readings on this one device card.
@@ -465,7 +482,7 @@ async function pollAllDevices(onUpdate, only = null) {
       const match = /^ble:([0-9a-f]{12}):(left|right)$/i.exec(route.id);
       return match ? { route, side: match[2].toLowerCase() } : null;
     }).filter(Boolean);
-    if (splitRoutes.length) {
+    if (splitDevice) {
       let gotAny = false;
       let pending = false;
       for (const { route, side } of splitRoutes) {

@@ -344,7 +344,7 @@ function buildDeviceCard(dev) {
     refreshDashboard();
   });
   // The tray switch lives on the card; turning it off never stops polling or notifications.
-  const isSplitTray = !!(dev.lastReadings && (dev.lastReadings.left || dev.lastReadings.right));
+  const isSplitTray = dev.splitDevice === true;
   const trayToggle = el.querySelector('.card-tray-toggle');
   const reflectTrayToggle = () => {
     const shown = !dev.trayHidden;
@@ -445,7 +445,7 @@ function animatePct(card, to) {
 const READS_BEFORE_REPORT = 3;
 
 function applyReading(card, dev) {
-  const split = dev.lastReadings && (dev.lastReadings.left || dev.lastReadings.right);
+  const split = dev.splitDevice === true && dev.lastReadings && (dev.lastReadings.left || dev.lastReadings.right);
   if (split && card.splitWrap) {
     card.gaugeWrap.hidden = true;
     card.splitWrap.hidden = false;

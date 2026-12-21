@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { identityOf, planMerges, bleMacOfRoute } = require('../src/main/identity');
+const { identityOf, planMerges, hasSplitBatteryRoutes, bleMacOfRoute } = require('../src/main/identity');
 
 test('left and right battery services on one BLE address are grouped as one keyboard', () => {
   const left = { id: 'ble:aabbccddeeff:left' };
@@ -25,4 +25,21 @@ test('Windows Bluetooth device routes supply the MAC for BLE battery polling', (
   assert.equal(bleMacOfRoute('ble:aabbccddeeff:left'), 'AABBCCDDEEFF');
   assert.equal(bleMacOfRoute('ble:aabbccddeeff:right'), 'AABBCCDDEEFF');
   assert.equal(bleMacOfRoute('usb:1234:5678'), null);
+});
+
+
+test('only a saved left/right BLE route pair gets the two-slot split layout', () => {
+  assert.equal(hasSplitBatteryRoutes({ id: 'ble:aabbccddeeff' }), false);
+  assert.equal(hasSplitBatteryRoutes({
+    id: 'ble:aabbccddeeff:left',
+    links: [{ id: 'ble:aabbccddeeff:right' }],
+    lastReadings: { left: { capacity: 80 }, right: { capacity: 75 } },
+  }), true);
+});
+
+test('stale left/right readings do not make an ordinary Bluetooth device split', () => {
+  assert.equal(hasSplitBatteryRoutes({
+    id: 'ble:aabbccddeeff',
+    lastReadings: { left: { capacity: 80 }, right: { capacity: 75 } },
+  }), false);
 });
