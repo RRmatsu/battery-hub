@@ -209,7 +209,7 @@ function renderDetail() {
   const dev = state.saved[detail.id];
   if (!dev) { closeDetail(); return; }
 
-  const split = dev.lastReadings && (dev.lastReadings.left || dev.lastReadings.right);
+  const split = dev.splitDevice === true && dev.lastReadings && (dev.lastReadings.left || dev.lastReadings.right);
   const pct = dev.lastReading ? dev.lastReading.capacity : null;
   const status = statusOf(dev);
   const pages = document.getElementById('detail-pages');
