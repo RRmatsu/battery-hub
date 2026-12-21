@@ -20,4 +20,16 @@ function pushHistory(existing, capacity, charging, now) {
   return pruned;
 }
 
-module.exports = { pushHistory, HISTORY_MAX_POINTS, HISTORY_MAX_AGE_MS, HISTORY_MIN_GAP_MS };
+// Summarize the latest known left/right battery levels for the split device's overview.
+// Keep each side's raw reading separately; the overview uses their mean as one device level.
+function summarizeSplitReadings(lastReadings) {
+  const readings = ['left', 'right'].map((side) => lastReadings && lastReadings[side])
+    .filter((reading) => reading && Number.isFinite(reading.capacity));
+  if (!readings.length) return null;
+  return {
+    capacity: Math.round(readings.reduce((sum, reading) => sum + reading.capacity, 0) / readings.length),
+    charging: readings.some((reading) => reading.charging === true),
+  };
+}
+
+module.exports = { pushHistory, summarizeSplitReadings, HISTORY_MAX_POINTS, HISTORY_MAX_AGE_MS, HISTORY_MIN_GAP_MS };

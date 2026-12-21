@@ -5,7 +5,7 @@ const system = require('./system-batteries');
 const hidClient = require('./hid/hid-client');
 const monitor = require('./monitor');
 const store = require('./store');
-const { pushHistory } = require('./history');
+const { pushHistory, summarizeSplitReadings } = require('./history');
 const { isExpectedFailure } = require('./diagnostics');
 
 // What drivers throw when a receiver or dongle reports the device itself is switched off.
@@ -411,8 +411,18 @@ function commitSplitReading(id, side, reading, onUpdate) {
     ...(cfg.lastReadings || {}),
     [side]: { ...reading, charging, at: now },
   };
-  const patch = { lastReadings, lastReading: { ...reading, charging }, lastReadingAt: now,
-    lastError: null, failedReads: 0, online: true };
+  // The overview is one device, so derive its live level from the latest known value
+  // of each half and record that aggregate in the same rolling history as other devices.
+  const summary = summarizeSplitReadings(lastReadings);
+  const patch = {
+    lastReadings,
+    lastReading: summary ? { ...summary } : { ...reading, charging },
+    lastReadingAt: now,
+    lastError: null,
+    failedReads: 0,
+    online: true,
+    history: summary ? pushHistory(cfg.history, summary.capacity, summary.charging, now) : cfg.history,
+  };
   store.upsertDevice(id, patch);
   onUpdate({ ...cfg, ...patch });
 }
