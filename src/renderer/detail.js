@@ -347,8 +347,8 @@ function renderDetail() {
     // The split layout has no synthetic combined percentage: each side is shown
     // only from its own independently-read battery record.
   }
-  const charging = isCharging(dev);
-  const offline = isOffline(dev);
+  const charging = split ? [leftReading, rightReading].some((r) => r && r.charging) : isCharging(dev);
+  const offline = split ? dev.online === false : isOffline(dev);
   const rate = drainRatePerHour(displayHistory);
   const hoursLeft = estimateHoursLeft(displayHistory, pct);
   const charged = lastChargedAt(displayHistory);
@@ -366,7 +366,9 @@ function renderDetail() {
 
   let left = 'Still learning';
   if (charging) left = 'Charging';
-  else if (offline || !hasRecentReading(dev)) left = '—';
+  else if (split
+    ? offline || !hasRecentReading({ lastReadingAt: Math.max(leftReading && leftReading.at || 0, rightReading && rightReading.at || 0) })
+    : offline || !hasRecentReading(dev)) left = '—';
   else if (hoursLeft != null) left = `~${formatDuration(hoursLeft)}`;
   setText('detail-left', left);
   setText('detail-rate', formatRate(rate));
@@ -494,6 +496,7 @@ document.querySelectorAll('#detail-pages button').forEach((button) => {
     renderDetail();
     positionSegThumbs(sheet);
     if (detail.page === 'whole') renderChart();
+    else renderSideHistory(detail.page);
   });
 });
 
@@ -503,13 +506,16 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') closeDetail();
 });
 
-document.querySelectorAll('#detail-range button').forEach((button) => {
+document.querySelectorAll('#detail-range button, #detail-left-range button, #detail-right-range button').forEach((button) => {
   button.addEventListener('click', () => {
     detail.range = button.dataset.value;
-    document.querySelectorAll('#detail-range button').forEach((b) => b.classList.toggle('active', b === button));
+    document.querySelectorAll('#detail-range button, #detail-left-range button, #detail-right-range button')
+      .forEach((b) => b.classList.toggle('active', b.dataset.value === detail.range));
     positionSegThumbs(sheet);
     hidePoint();
     renderChart();
+    renderSideHistory('left');
+    renderSideHistory('right');
   });
 });
 
