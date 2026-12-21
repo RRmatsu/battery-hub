@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const { flat } = require('./brand-marks');
 const { TRAY_KINDS, ICON_PATHS } = require('../src/renderer/icons');
+const GENERATED_TRAY_KINDS = [...TRAY_KINDS, 'hand-left', 'hand-right'];
 
 const ASSETS = path.join(__dirname, '..', 'assets');
 if (!fs.existsSync(ASSETS)) fs.mkdirSync(ASSETS, { recursive: true });
@@ -221,7 +222,7 @@ app.whenReady().then(async () => {
     }
     // The same states with the device's type beside an upright battery (issues #213, #236), so
     // several per-device icons can be told apart: tray-mouse-55.png, tray-headset-charging.png, ...
-    for (const kind of TRAY_KINDS) {
+    for (const kind of GENERATED_TRAY_KINDS) {
       for (const v of variants) {
         const dataUrl = await win.webContents.executeJavaScript(trayKindScript(32, kind, v.fill, v.color, v.charging, v.offline, ink));
         fs.writeFileSync(path.join(dir, v.file.replace(/^tray-/, `tray-${kind}-`)), Buffer.from(dataUrl.split(',')[1], 'base64'));
