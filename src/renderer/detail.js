@@ -230,6 +230,10 @@ function renderDetail() {
     const fmtVoltage = (r) => r && Number.isFinite(r.voltageMv) ? `${(r.voltageMv / 1000).toFixed(2)} V` : '—';
     const fmtCharging = (r) => !r ? '—' : r.charging ? 'Charging' : 'Not charging';
     const fmtSideStatus = (r) => !r ? 'No reading' : dev.online === false ? 'Offline' : r.charging ? 'Charging' : 'Connected';
+    setText('detail-whole-left', fmtPct(leftReading));
+    setText('detail-whole-left-state', fmtSideStatus(leftReading));
+    setText('detail-whole-right', fmtPct(rightReading));
+    setText('detail-whole-right-state', fmtSideStatus(rightReading));
     setText('detail-left-pct', fmtPct(leftReading));
     setText('detail-left-status', fmtSideStatus(leftReading));
     setText('detail-left-battery', fmtPct(leftReading));
