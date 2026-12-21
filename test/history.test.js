@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const {
   pushHistory,
+  pushSideHistory,
   summarizeSplitReadings,
   HISTORY_MAX_POINTS,
   HISTORY_MAX_AGE_MS,
@@ -81,4 +82,13 @@ test('marks the whole split device charging when either half is charging', () =>
     left: { capacity: 80, charging: false },
     right: { capacity: 60, charging: true },
   }), { capacity: 70, charging: true });
+});
+
+
+test('keeps independent rolling histories for the left and right halves', () => {
+  const left = pushSideHistory(undefined, 'left', 80, false, NOW);
+  const both = pushSideHistory(left, 'right', 60, true, NOW + 1000);
+  assert.deepEqual(both.left, [{ t: NOW, c: 80, ch: 0 }]);
+  assert.deepEqual(both.right, [{ t: NOW + 1000, c: 60, ch: 1 }]);
+  assert.equal(left.right, undefined, 'the original history object is not mutated');
 });
