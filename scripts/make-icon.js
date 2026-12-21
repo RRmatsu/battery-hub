@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const { flat } = require('./brand-marks');
 const { TRAY_KINDS, ICON_PATHS } = require('../src/renderer/icons');
-const GENERATED_TRAY_KINDS = [...TRAY_KINDS, 'hand-left', 'hand-right'];
+const GENERATED_TRAY_KINDS = [...TRAY_KINDS, 'keyboard-left25', 'keyboard-right25', 'hand-left', 'hand-right'];
 
 const ASSETS = path.join(__dirname, '..', 'assets');
 if (!fs.existsSync(ASSETS)) fs.mkdirSync(ASSETS, { recursive: true });
@@ -109,10 +109,14 @@ const DRAW_TRAY_KIND = `function drawTrayKind(x, s, kind, fill, color, charging,
   } else if (kind === 'mouse') {
     rr(10.25, 1.75, 11.5, 19.5, 5.75); x.stroke();
     line(16, 5.5, 16, 9);
-  } else if (kind === 'keyboard') {
+  } else if (kind === 'keyboard' || kind === 'keyboard-left25' || kind === 'keyboard-right25') {
+    x.save();
+    if (kind === 'keyboard-left25') { x.translate(16, 13); x.rotate(-25 * Math.PI / 180); x.translate(-16, -13); }
+    if (kind === 'keyboard-right25') { x.translate(16, 13); x.rotate(25 * Math.PI / 180); x.translate(-16, -13); }
     rr(2.25, 5.25, 27.5, 15.5, 3); x.stroke();
     for (const k of [7, 11.5, 16, 20.5, 25]) x.fillRect(k - 1.25, 8.75, 2.5, 2.5);
     line(10, 16, 22, 16);
+    x.restore();
   } else if (kind === 'headset') {
     x.beginPath(); x.arc(16, 13, 10.5, Math.PI, 0); x.stroke();
     rr(4.25, 12, 6.5, 10, 2.5); x.fill();
