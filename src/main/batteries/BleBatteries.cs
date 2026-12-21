@@ -440,7 +440,7 @@ static class Program
             catch (Exception ex) { Log("Levels failed for " + mac + ": " + ex.GetType().Name + ": " + ex.Message); }
             byte[] name = Read(node, NAME);
             string label = name == null ? "Bluetooth device" : Encoding.Unicode.GetString(name).TrimEnd('\0');
-            bool split = levels.Exists(x => x.Key == "left");
+            // Only roBa is a split keyboard in Battery Hub. Other BLE devices may also expose a\n            // Battery Service labelled "Peripheral 0"; that label alone must not create fake L/R entries.\n            bool split = label.StartsWith("roBa", StringComparison.OrdinalIgnoreCase)\n                && levels.Exists(x => x.Key == "left");
             if (split)
             {
                 foreach (var item in levels)
