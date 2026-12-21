@@ -143,7 +143,7 @@ test('roBa left and right hands use pre-rendered PNG tray artwork', () => {
     name: 'roBa (R)', capacity: 76, charging: false, offline: false,
     splitSide: 'right', customIcon: 'hand-right',
   });
-  assert.ok(paths.some((p) => /tray-hand-left-90\\.png$/.test(p)), paths.join(', '));
-  assert.ok(paths.some((p) => /tray-hand-right-75\\.png$/.test(p)), paths.join(', '));
+  assert.ok(paths.some((p) => /tray-hand-left-90\.png$/.test(p)), paths.join(', '));
+  assert.ok(paths.some((p) => /tray-hand-right-75\.png$/.test(p)), paths.join(', '));
   assert.ok(!paths.some((p) => typeof p === 'string' && p.startsWith('data:image/svg+xml;base64,')));
 });
