@@ -35,6 +35,18 @@ test('tilted keyboard choices resolve to their own tray icon kinds', () => {
   assert.strictEqual(iconFor('G913 TKL', 'hidpp'), 'mouse'); // the name alone can't tell
 });
 
+
+
+test('a Logitech G keyboard named "Keyboard" is a keyboard, mice stay mice', () => {
+  assert.strictEqual(iconFor('G913 TKL LIGHTSPEED Wireless RGB Mechanical Gaming Keyboard', 'hidpp'), 'keyboard');
+  assert.strictEqual(iconFor('G502 X LIGHTSPEED', 'hidpp'), 'mouse');
+  assert.strictEqual(iconFor('G903', 'hidpp'), 'mouse');
+  assert.strictEqual(iconFor('MX Master 3S', 'hidpp'), 'mouse');
+  assert.strictEqual(iconFor('Wireless Keyboard & Mouse', null), 'mouse');
+  assert.strictEqual(iconFor('G913 TKL', 'hidpp'), 'mouse'); // the name alone can't tell
+});
+
+
 test('the device type from the receiver picks the icon, a chosen icon still wins', () => {
   assert.strictEqual(deviceIconName({ product: 'G913 TKL', driverId: 'hidpp', deviceType: 'keyboard' }), 'keyboard');
   assert.strictEqual(deviceIconName({ product: 'G502 X LS', driverId: 'hidpp', deviceType: 'mouse' }), 'mouse');
