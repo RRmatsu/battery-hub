@@ -212,9 +212,9 @@ chartBox.addEventListener('keydown', (e) => {
     e.preventDefault();
     const from = detail.hover === null ? lastIndex : detail.hover;
     showPoint(Math.max(0, Math.min(lastIndex, from + steps[e.key])));
-  } else if (e.key === 'Home' || e.key === 'End') {
+  } else if (e.keyCode === 36 || e.keyCode === 35) {
     e.preventDefault();
-    showPoint(e.key === 'Home' ? 0 : lastIndex);
+    showPoint(e.keyCode === 36 ? 0 : lastIndex);
   }
 });
 
@@ -230,7 +230,8 @@ function renderSideHistory(side) {
   const box = document.getElementById(`detail-${side}-chart`);
   const empty = document.getElementById(`detail-${side}-chart-empty`);
   if (!box || !empty) return;
-  const history = (state.saved[detail.id].sideHistories && state.saved[detail.id].sideHistories[side]) || [];
+  const dev = state.saved[detail.id];
+  const history = (dev && dev.sideHistories && dev.sideHistories[side]) || [];
   const now = Date.now();
   const span = RANGES[detail.range];
   const from = now - span;
@@ -243,10 +244,16 @@ function renderSideHistory(side) {
   const x = (t) => pad.l + ((t - from) / span) * plotW;
   const y = (v) => pad.t + (1 - Math.max(0, Math.min(100, v)) / 100) * plotH;
   box.replaceChildren();
-  if (points.length < 2) { box.hidden = true; empty.hidden = false; return; }
+  box._sideChartPoints = points.map((p) => ({ ...p, x: x(p.t), y: y(p.c) }));
+  if (points.length < 2) {
+    box.hidden = true;
+    empty.hidden = false;
+    if (box._sideTooltip) box._sideTooltip.hidden = true;
+    return;
+  }
   box.hidden = false;
   empty.hidden = true;
-  const svg = svgEl('svg', { width, height, viewBox: `0 0 ${width} ${height}`, 'aria-hidden': 'false' });
+  const svg = svgEl('svg', { width, height, viewBox: `0 0 ${width} ${height}`, 'aria-hidden': 'true' });
   for (const level of [0, 50, 100]) {
     const yy = y(level);
     svg.append(svgEl('line', { class: 'chart-grid', x1: pad.l, x2: width - pad.r, y1: yy, y2: yy }));
@@ -259,17 +266,83 @@ function renderSideHistory(side) {
     const label = i === ticks ? 'Now' : formatTick(ts, detail.range);
     svg.append(svgEl('text', { class: 'chart-tick', x: pad.l + (plotW * i) / ticks, y: height - 6, 'text-anchor': anchor }, label));
   }
-  const path = points.map((p, i) => `${i ? 'L' : 'M'}${x(p.t).toFixed(1)} ${y(p.c).toFixed(1)}`).join(' ');
+  const path = box._sideChartPoints.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
   svg.append(svgEl('path', { class: 'chart-line', d: path }));
-  for (const point of points) {
-    const marker = svgEl('circle', { class: 'chart-now', cx: x(point.t), cy: y(point.c), r: 3.2, tabindex: 0 });
-    marker.append(svgEl('title', {}, `${point.c}% · ${formatMoment(point.t)}`));
-    svg.append(marker);
+  for (const point of box._sideChartPoints) {
+    svg.append(svgEl('circle', { class: 'chart-now', cx: point.x, cy: point.y, r: 3.2 }));
   }
+  svg.append(svgEl('line', { class: 'chart-cross', id: `detail-${side}-cross`, y1: pad.t, y2: pad.t + plotH, visibility: 'hidden' }));
+  svg.append(svgEl('circle', { class: 'chart-dot', id: `detail-${side}-dot`, r: 4, visibility: 'hidden' }));
   box.append(svg);
-  box.setAttribute('aria-label', `${side} battery remaining percentage over time. Vertical axis: battery percentage. Horizontal axis: time. Select a point to inspect its timestamp and percentage.`);
-}
 
+  let tip = box._sideTooltip;
+  if (!tip) {
+    tip = document.createElement('div');
+    tip.className = 'chart-tooltip';
+    tip.hidden = true;
+    tip.innerHTML = '<strong></strong><span></span><span class="side-tooltip-state" hidden>充電中</span>';
+    box.parentElement.append(tip);
+    box._sideTooltip = tip;
+  }
+  const show = (index) => {
+    const p = box._sideChartPoints[index];
+    if (!p) return;
+    box._sideHover = index;
+    const cross = document.getElementById(`detail-${side}-cross`);
+    const dot = document.getElementById(`detail-${side}-dot`);
+    if (!cross || !dot) return;
+    cross.setAttribute('x1', p.x);
+    cross.setAttribute('x2', p.x);
+    cross.setAttribute('visibility', 'visible');
+    dot.setAttribute('cx', p.x);
+    dot.setAttribute('cy', p.y);
+    dot.setAttribute('visibility', 'visible');
+    tip.querySelector('strong').textContent = `${p.c}%`;
+    tip.querySelector('span:not(.side-tooltip-state)').textContent = formatMoment(p.t);
+    tip.querySelector('.side-tooltip-state').hidden = !(p.charging || p.ch);
+    tip.hidden = false;
+    const room = box.clientWidth - tip.offsetWidth - 4;
+    tip.style.left = `${Math.max(4, Math.min(room, p.x - tip.offsetWidth / 2))}px`;
+  };
+  const hide = () => {
+    box._sideHover = null;
+    tip.hidden = true;
+    for (const id of [`detail-${side}-cross`, `detail-${side}-dot`]) {
+      const el = document.getElementById(id);
+      if (el) el.setAttribute('visibility', 'hidden');
+    }
+  };
+  if (!box.dataset.interactive) {
+    box.dataset.interactive = 'true';
+    box.tabIndex = 0;
+    box.addEventListener('pointermove', (e) => {
+      const pts = box._sideChartPoints || [];
+      if (!pts.length) return;
+      const localX = e.clientX - box.getBoundingClientRect().left;
+      let best = 0;
+      pts.forEach((p, i) => { if (Math.abs(p.x - localX) < Math.abs(pts[best].x - localX)) best = i; });
+      box._sideShowPoint(best);
+    });
+    box.addEventListener('pointerleave', () => box._sideHidePoint && box._sideHidePoint());
+    box.addEventListener('blur', () => box._sideHidePoint && box._sideHidePoint());
+    box.addEventListener('keydown', (e) => {
+      const pts = box._sideChartPoints || [];
+      if (!pts.length) return;
+      const last = pts.length - 1;
+      if (e.keyCode === 37 || e.keyCode === 39) {
+        e.preventDefault();
+        const current = box._sideHover == null ? last : box._sideHover;
+        box._sideShowPoint(Math.max(0, Math.min(last, current + (e.keyCode === 37 ? -1 : 1))));
+      } else if (e.key === 'Home' || e.key === 'End') {
+        e.preventDefault();
+        box._sideShowPoint(e.key === 'Home' ? 0 : last);
+      }
+    });
+  }
+  box._sideShowPoint = show;
+  box._sideHidePoint = hide;
+  box.setAttribute('aria-label', `${side === 'left' ? '左' : '右'}側のバッテリー履歴。縦軸は電池残量、横軸は時刻です。ポインターまたは矢印キーで測定値を確認できます。`);
+}
 function renderDetail() {
   const dev = state.saved[detail.id];
   if (!dev) { closeDetail(); return; }
