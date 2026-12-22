@@ -14,6 +14,7 @@
 // 10% steps and can flip 55, 45, 55, 45), so it cancels the drop before it; counting only the
 // drops made that wobble look like a fast drain. A bigger rise is a charge the device didn't flag.
 const WOBBLE = 15;
+const MAX_ESTIMATE_INTERVAL_MS = 3 * 60 * 60 * 1000; // Ignore gaps longer than 3 hours.
 
 function drainRatePerHour(history) {
   if (!history || history.length < 2) return null;
@@ -26,7 +27,7 @@ function drainRatePerHour(history) {
     const drop = a.c - b.c;                 // positive => discharged, 0 => flat
     const hours = (b.t - a.t) / 3600000;
     if (drop < -WOBBLE || hours <= 0) continue; // an unflagged charge, or a bad timestamp
-    if (hours > 72) continue;               // skip multi-day gaps (device off / unused)
+    if (b.t - a.t > MAX_ESTIMATE_INTERVAL_MS) continue; // skip gaps longer than 3 hours (device off / unused)
     totalDrop += drop;
     totalHours += hours;
   }
