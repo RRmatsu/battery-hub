@@ -19,25 +19,25 @@ test('returns null when current capacity is unknown', () => {
 });
 
 test('computes hours left from the average discharge rate', () => {
-  // 20% lost over 10h => 2%/h. At 50% => 25h left.
-  assert.equal(estimateHoursLeft(hist([[10, 70], [0, 50]]), 50), 25);
+  // 20% lost over 2h => 10%/h. At 50% => 5h left.
+  assert.equal(estimateHoursLeft(hist([[2, 70], [0, 50]]), 50), 5);
 });
 
-test('averages across all discharge intervals, not just the last one', () => {
-  // 10% over 5h, then 10% over 5h => 20% / 10h = 2%/h. At 40% => 20h.
-  assert.equal(estimateHoursLeft(hist([[10, 60], [5, 50], [0, 40]]), 40), 20);
+test('averages across all eligible discharge intervals, not just the last one', () => {
+  // 10% over 1.5h, then 10% over 1.5h => 20% / 3h. At 40% => 6h left.
+  assert.equal(estimateHoursLeft(hist([[3, 60], [1.5, 50], [0, 40]]), 40), 6);
 });
 
 test('ignores intervals that touch a charge', () => {
-  // The 90->60 drop is marked charging and must be skipped; only 60->50 over 5h (2%/h) counts.
-  const h = hist([[20, 90, 1], [10, 60, 1], [5, 60], [0, 50]]);
-  assert.equal(estimateHoursLeft(h, 50), 25);
+  // The first interval is marked charging; only 60->50 over 1h (10%/h) counts.
+  const h = hist([[3, 90, 1], [2, 60, 1], [1, 60], [0, 50]]);
+  assert.equal(estimateHoursLeft(h, 50), 5);
 });
 
 test('counts flat time, and a small rise without a charge cancels drain', () => {
-  // 80->85 is a wobble, not a charge, so the drain is the net 80->75: 5% over 20h, 0.25%/h.
-  const h = hist([[20, 80], [15, 80], [10, 85], [5, 85], [0, 75]]);
-  assert.equal(estimateHoursLeft(h, 50), 200);
+  // 80->85 is a wobble, not a charge, so the net 80->75 is 5% over 2h, or 2.5%/h.
+  const h = hist([[2, 80], [1.5, 80], [1, 85], [0.5, 85], [0, 75]]);
+  assert.equal(estimateHoursLeft(h, 50), 20);
 });
 
 test('does not inflate the rate when drops are separated by flat heartbeats', () => {
@@ -53,10 +53,19 @@ test('does not inflate the rate when drops are separated by flat heartbeats', ()
   assert.ok(Math.abs(hours - 100) < 3, `expected ~100h, got ${hours}`);
 });
 
-test('ignores multi-day gaps where the device sat unused', () => {
-  // A 100h gap is skipped (>72h); only the 2%/h interval counts.
-  const h = hist([[105, 90], [5, 60], [0, 50]]);
+test('ignores gaps longer than three hours while keeping recent intervals', () => {
+  // The 4h gap is skipped; the following 1h interval loses 2%, or 2%/h.
+  const h = hist([[5, 90], [1, 80], [0, 78]]);
   assert.equal(estimateHoursLeft(h, 50), 25);
+});
+
+test('accepts an interval of exactly three hours', () => {
+  // The 3h interval is within the limit: 6% / 3h = 2%/h.
+  assert.equal(estimateHoursLeft(hist([[3, 56], [0, 50]]), 50), 25);
+});
+
+test('does not estimate when all discharge intervals exceed three hours', () => {
+  assert.equal(estimateHoursLeft(hist([[5, 90], [0, 80]]), 80), null);
 });
 
 test('returns null when the signal is too weak', () => {

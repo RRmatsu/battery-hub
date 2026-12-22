@@ -83,7 +83,7 @@ function averageSideHistory(dev) {
     const match = right.reduce((best, item) =>
       !best || Math.abs(item.t - point.t) < Math.abs(best.t - point.t) ? item : best, null);
     if (match && Math.abs(match.t - point.t) <= tolerance) {
-      rows.push({ t: Math.max(point.t, match.t), c: Math.round((point.c + match.c) / 2), ch: !!(point.charging || match.charging) });
+      rows.push({ t: Math.max(point.t, match.t), c: Math.round((point.c + match.c) / 2), ch: !!(point.ch || point.charging || match.ch || match.charging) });
     }
   }
   return rows.sort((a, b) => a.t - b.t);
