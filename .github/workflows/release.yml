@@ -12,10 +12,10 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: "作成するリリースタグ（例: v2.1.22）"
+        description: "作成するリリースタグ（例: v2.1.23）"
         required: true
         type: string
-        default: "v2.1.22"
+        default: "v2.1.23"
 
 permissions:
   contents: write   # needed to create the GitHub Release and upload assets
