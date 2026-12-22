@@ -55,7 +55,7 @@ jobs:
       # it is missing, which made two drafts for v2.0.0 with the files split between them.
       # Creating the draft first gives them one release to share.
       - name: Create the draft release
-        run: gh release create $env:RELEASE_TAG --draft --title $env:GITHUB_REF_NAME --notes ""
+        run: gh release create $env:RELEASE_TAG --draft --title $env:RELEASE_TAG --notes ""
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -89,6 +89,6 @@ jobs:
             Write-Host "SHA256: $hash  $name"
             "$hash  $name"
           } | Out-File -FilePath dist/SHA256SUMS.txt -Encoding ascii
-          gh release upload $env:GITHUB_REF_NAME dist/SHA256SUMS.txt --clobber
+          gh release upload $env:RELEASE_TAG dist/SHA256SUMS.txt --clobber
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
