@@ -54,8 +54,13 @@ jobs:
       # electron-builder 26 uploads files in parallel and each upload creates the release if
       # it is missing, which made two drafts for v2.0.0 with the files split between them.
       # Creating the draft first gives them one release to share.
-      - name: Create the draft release
-        run: gh release create $env:RELEASE_TAG --draft --title $env:RELEASE_TAG --notes ""
+      - name: Create the draft release if it does not already exist
+        shell: pwsh
+        run: |
+          gh release view $env:RELEASE_TAG
+          if ($LASTEXITCODE -ne 0) {
+            gh release create $env:RELEASE_TAG --draft --title $env:RELEASE_TAG --notes ""
+          }
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
