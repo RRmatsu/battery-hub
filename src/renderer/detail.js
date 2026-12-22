@@ -268,9 +268,11 @@ function renderSideHistory(side) {
   }
   const path = box._sideChartPoints.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
   svg.append(svgEl('path', { class: 'chart-line', d: path }));
-  for (const point of box._sideChartPoints) {
-    svg.append(svgEl('circle', { class: 'chart-now', cx: point.x, cy: point.y, r: 3.2 }));
-  }
+  // Keep the historical samples connected: drawing a large marker at every sample
+  // covers the short line segments between frequent readings and makes the chart
+  // look like isolated dots. Only mark the latest reading; hover adds its own dot.
+  const latest = box._sideChartPoints[box._sideChartPoints.length - 1];
+  svg.append(svgEl('circle', { class: 'chart-now', cx: latest.x, cy: latest.y, r: 3.2 }));
   svg.append(svgEl('line', { class: 'chart-cross', id: `detail-${side}-cross`, y1: pad.t, y2: pad.t + plotH, visibility: 'hidden' }));
   svg.append(svgEl('circle', { class: 'chart-dot', id: `detail-${side}-dot`, r: 4, visibility: 'hidden' }));
   box.append(svg);
