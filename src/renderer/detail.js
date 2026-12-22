@@ -280,7 +280,7 @@ function renderSideHistory(side) {
     tip = document.createElement('div');
     tip.className = 'chart-tooltip';
     tip.hidden = true;
-    tip.innerHTML = '<strong></strong><span></span><span class="side-tooltip-state" hidden>Charging</span>';
+    tip.innerHTML = '<strong></strong><span></span><span class="side-tooltip-state" hidden>充電中</span>';
     box.parentElement.append(tip);
     box._sideTooltip = tip;
   }
@@ -341,7 +341,7 @@ function renderSideHistory(side) {
   }
   box._sideShowPoint = show;
   box._sideHidePoint = hide;
-  box.setAttribute('aria-label', `${side} battery history. Vertical axis: battery percentage. Horizontal axis: time. Use pointer or arrow keys to inspect each reading.`);
+  box.setAttribute('aria-label', `${side === 'left' ? '左' : '右'}側のバッテリー履歴。縦軸は電池残量、横軸は時刻です。ポインターまたは矢印キーで測定値を確認できます。`);
 }
 function renderDetail() {
   const dev = state.saved[detail.id];
