@@ -26,8 +26,8 @@ test('tray mood follows the battery that most needs attention', () => {
   assert.equal(moodFor([{ capacity: 5, offline: true }]), 'full');
 });
 
-test('drainRatePerHour reports the average drain', () => {
-  assert.equal(drainRatePerHour(hist([[10, 70], [0, 50]])), 2);
+test('drainRatePerHour reports the average drain within the three-hour interval limit', () => {
+  assert.equal(drainRatePerHour(hist([[2, 70], [0, 50]])), 10);
   assert.equal(drainRatePerHour(hist([[1, 70]])), null);
   assert.equal(drainRatePerHour(undefined), null);
 });
