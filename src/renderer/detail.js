@@ -212,9 +212,9 @@ chartBox.addEventListener('keydown', (e) => {
     e.preventDefault();
     const from = detail.hover === null ? lastIndex : detail.hover;
     showPoint(Math.max(0, Math.min(lastIndex, from + steps[e.key])));
-  } else if (e.key === 'Home' || e.key === 'End') {
+  } else if (e.keyCode === 36 || e.keyCode === 35) {
     e.preventDefault();
-    showPoint(e.key === 'Home' ? 0 : lastIndex);
+    showPoint(e.keyCode === 36 ? 0 : lastIndex);
   }
 });
 
@@ -329,10 +329,10 @@ function renderSideHistory(side) {
       const pts = box._sideChartPoints || [];
       if (!pts.length) return;
       const last = pts.length - 1;
-      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      if (e.keyCode === 37 || e.keyCode === 39) {
         e.preventDefault();
         const current = box._sideHover == null ? last : box._sideHover;
-        box._sideShowPoint(Math.max(0, Math.min(last, current + (e.key === 'ArrowLeft' ? -1 : 1))));
+        box._sideShowPoint(Math.max(0, Math.min(last, current + (e.keyCode === 37 ? -1 : 1))));
       } else if (e.key === 'Home' || e.key === 'End') {
         e.preventDefault();
         box._sideShowPoint(e.key === 'Home' ? 0 : last);
