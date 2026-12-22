@@ -10,6 +10,12 @@ on:
     tags:
       - 'v*'
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "作成するリリースタグ（例: v2.1.22）"
+        required: true
+        type: string
+        default: "v2.1.22"
 
 permissions:
   contents: write   # needed to create the GitHub Release and upload assets
@@ -17,9 +23,13 @@ permissions:
 jobs:
   release:
     runs-on: windows-latest
+    env:
+      RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.release_tag || github.ref }}
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -36,7 +46,7 @@ jobs:
         shell: pwsh
         run: |
           $packageVersion = (Get-Content package.json -Raw | ConvertFrom-Json).version
-          $tagVersion = $env:GITHUB_REF_NAME.TrimStart('v')
+          $tagVersion = $env:RELEASE_TAG.TrimStart('v')
           if ($tagVersion -ne $packageVersion) {
             throw "Release tag v$tagVersion does not match package.json version $packageVersion"
           }
@@ -45,7 +55,7 @@ jobs:
       # it is missing, which made two drafts for v2.0.0 with the files split between them.
       # Creating the draft first gives them one release to share.
       - name: Create the draft release
-        run: gh release create $env:GITHUB_REF_NAME --draft --title $env:GITHUB_REF_NAME --notes ""
+        run: gh release create $env:RELEASE_TAG --draft --title $env:GITHUB_REF_NAME --notes ""
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -64,7 +74,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           npm run installer
-          gh release upload $env:GITHUB_REF_NAME (Get-ChildItem dist/Battery-Hub-Installer-*.exe).FullName --clobber
+          gh release upload $env:RELEASE_TAG (Get-ChildItem dist/Battery-Hub-Installer-*.exe).FullName --clobber
 
       # Publish a SHA-256 checksum alongside the installer. The app isn't code-signed,
       # so this gives users a way to verify the download is byte-for-byte what CI built.
