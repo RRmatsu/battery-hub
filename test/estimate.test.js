@@ -53,10 +53,19 @@ test('does not inflate the rate when drops are separated by flat heartbeats', ()
   assert.ok(Math.abs(hours - 100) < 3, `expected ~100h, got ${hours}`);
 });
 
-test('ignores multi-day gaps where the device sat unused', () => {
-  // A 100h gap is skipped (>72h); only the 2%/h interval counts.
-  const h = hist([[105, 90], [5, 60], [0, 50]]);
+test('ignores gaps longer than three hours while keeping recent intervals', () => {
+  // The 4h gap is skipped; the following 1h interval loses 2%, or 2%/h.
+  const h = hist([[5, 90], [1, 80], [0, 78]]);
   assert.equal(estimateHoursLeft(h, 50), 25);
+});
+
+test('accepts an interval of exactly three hours', () => {
+  // The 3h interval is within the limit: 6% / 3h = 2%/h.
+  assert.equal(estimateHoursLeft(hist([[3, 56], [0, 50]]), 50), 25);
+});
+
+test('does not estimate when all discharge intervals exceed three hours', () => {
+  assert.equal(estimateHoursLeft(hist([[5, 90], [0, 80]]), 80), null);
 });
 
 test('returns null when the signal is too weak', () => {
