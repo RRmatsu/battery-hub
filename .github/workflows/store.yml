@@ -1,15 +1,12 @@
 name: Microsoft Store
 
-# Sends a released version to the Microsoft Store (product 9NNT29WSSV7S). It goes live by itself
-# once Microsoft certifies it, usually within a few days.
+# Microsoft Store（製品 ID: 9NNT29WSSV7S）へ公開済みバージョンを提出する。
+# Microsoft の認定後にストアへ反映される。
 #
-# Runs when a GitHub release is published (not for pre-releases such as v3.0.0-beta.1), or by
-# hand from the Actions tab with a tag (e.g. v2.1.1) to resend a version.
+# リリース公開時、または Actions からタグを指定して手動実行する。
 #
-# Needs the repo secrets AZURE_AD_TENANT_ID, SELLER_ID, AZURE_AD_APPLICATION_CLIENT_ID and
-# AZURE_AD_APPLICATION_SECRET: the Entra app "Battery Hub GitHub release" in Partner Center
-# (Account settings > User management > Microsoft Entra applications, Manager role). Its key
-# expires 2028-12-15.
+# 必要な Secrets: AZURE_AD_TENANT_ID、SELLER_ID、
+# AZURE_AD_APPLICATION_CLIENT_ID、AZURE_AD_APPLICATION_SECRET
 
 on:
   release:
@@ -17,7 +14,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Version tag to send, e.g. v2.1.1'
+        description: '提出するバージョンタグ（例: v2.1.1）'
         required: true
 
 permissions:
@@ -31,28 +28,31 @@ jobs:
       TAG: ${{ github.event.release.tag_name || inputs.tag }}
       PRODUCT_ID: 9NNT29WSSV7S
     steps:
-      - name: Checkout the released version
+      - name: 公開済みバージョンの取得
         uses: actions/checkout@v4
         with:
           ref: ${{ github.event.release.tag_name || inputs.tag }}
 
-      - name: Setup Node
+      - name: Node.js のセットアップ
         uses: actions/setup-node@v4
         with:
           node-version: 22
 
-      - name: Install dependencies
+      - name: 依存関係のインストール
         run: npm ci
 
-      - name: Build the Store package
+      # Store 用ビルドは npm run store から make-icon.js を呼ばないため、
+      # 必須の assets/tray/tray-hand-left-0.png などを先に生成する。
+      - name: アプリ・トレイアイコンの生成
+        run: npx electron scripts/make-icon.js
+
+      - name: Microsoft Store パッケージのビルド
         run: npm run store
 
-      - name: Install the Microsoft Store CLI
+      - name: Microsoft Store CLI のインストール
         uses: microsoft/microsoft-store-apppublisher@v1.1
 
-      # Ask Microsoft for a sign-in token first, so a refused key shows Microsoft's own reason
-      # (for example AADSTS7000215 = wrong secret) instead of msstore's "Really failed to auth".
-      - name: Check the Store key
+      - name: Microsoft Store 認証キーの確認
         shell: pwsh
         env:
           TENANT: ${{ secrets.AZURE_AD_TENANT_ID }}
@@ -70,22 +70,19 @@ jobs:
             throw "Microsoft refused the Store key: $($e.error) - $(($e.error_description -split '\r?\n')[0])"
           }
 
-      - name: Sign in to Partner Center
+      - name: Partner Center へのサインイン
         shell: pwsh
         run: msstore reconfigure --tenantId "${{ secrets.AZURE_AD_TENANT_ID }}" --sellerId "${{ secrets.SELLER_ID }}" --clientId "${{ secrets.AZURE_AD_APPLICATION_CLIENT_ID }}" --clientSecret "${{ secrets.AZURE_AD_APPLICATION_SECRET }}"
 
-      # A new draft is made from the last published submission (listing, screenshots, capability
-      # reasons), with the new package in place of the old one (-rp). Kept as a draft (-nc) so the
-      # "What's new" text can be set before it is sent.
-      - name: Upload the package
+      # 既存の提出内容を引き継いでパッケージを差し替え、更新内容を設定するため下書きで作成する。
+      - name: パッケージのアップロード
         shell: pwsh
         run: |
           $msix = (Get-ChildItem dist/store/Battery-Hub-Store-*.msix | Where-Object Name -notlike '*-TEST*' | Select-Object -First 1).FullName
-          if (-not $msix) { throw 'npm run store made no .msix' }
+          if (-not $msix) { throw 'npm run store で .msix が生成されませんでした' }
           msstore publish $msix -id $env:PRODUCT_ID -rp -nc -ut 1800 -v
 
-      # "What's new" = the GitHub release notes as plain text (the Store allows 1500 characters).
-      - name: Set What's new from the release notes
+      - name: リリースノートを更新内容に設定
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
@@ -107,9 +104,9 @@ jobs:
           $submission | ConvertTo-Json -Depth 100 -Compress | Out-File -Encoding utf8 $file
           msstore submission update $env:PRODUCT_ID (Get-Content -Raw $file)
 
-      - name: Send for certification
+      - name: Microsoft の認定審査へ提出
         shell: pwsh
         run: |
           msstore submission publish $env:PRODUCT_ID
           msstore submission status $env:PRODUCT_ID
-          exit 0  # the status line is only for the log
+          exit 0
