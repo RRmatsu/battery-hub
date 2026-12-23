@@ -95,5 +95,12 @@ jobs:
             "$hash  $name"
           } | Out-File -FilePath dist/SHA256SUMS.txt -Encoding ascii
           gh release upload $env:RELEASE_TAG dist/SHA256SUMS.txt --clobber
+
+      # インストーラーと更新情報のアップロードがすべて成功した後、正式公開する。
+      - name: Publish the release
+        shell: pwsh
+        run: gh release edit $env:RELEASE_TAG --draft=false
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
