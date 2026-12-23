@@ -1,0 +1,38 @@
+name: 一時タグ作成（v2.1.24）
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - .github/workflows/create-release-tag.yml
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  create-tag-and-start-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: v2.1.24 タグを作成
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TARGET_SHA: d1917d519ea1ac2d1c1b542ab1bece80eb35db95
+        run: |
+          set -euo pipefail
+          if gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/v2.1.24" >/dev/null 2>&1; then
+            echo "v2.1.24 タグは既に存在します。"
+          else
+            gh api --method POST "repos/${GITHUB_REPOSITORY}/git/refs" \
+              -f ref='refs/tags/v2.1.24' \
+              -f sha="${TARGET_SHA}"
+            echo "v2.1.24 タグを作成しました。"
+          fi
+      - name: 既存のリリースワークフローを起動
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh workflow run release.yml --ref main -f release_tag=v2.1.24
+          echo "v2.1.24 のリリースビルドを起動しました。"
