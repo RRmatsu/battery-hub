@@ -34,5 +34,5 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          gh workflow run release.yml --ref main -f release_tag=v2.1.24
+          gh api --method POST "repos/${GITHUB_REPOSITORY}/actions/workflows/release.yml/dispatches" -f ref=main -f inputs[release_tag]=v2.1.24
           echo "v2.1.24 のリリースビルドを起動しました。"
