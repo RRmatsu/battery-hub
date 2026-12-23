@@ -56,18 +56,36 @@ jobs:
         shell: pwsh
         env:
           TENANT: ${{ secrets.AZURE_AD_TENANT_ID }}
+          SELLER: ${{ secrets.SELLER_ID }}
           CLIENT: ${{ secrets.AZURE_AD_APPLICATION_CLIENT_ID }}
           SECRET: ${{ secrets.AZURE_AD_APPLICATION_SECRET }}
         run: |
-          Write-Host "Secret length: $($env:SECRET.Length)"
+          $missing = @()
+          if ([string]::IsNullOrWhiteSpace($env:TENANT)) { $missing += 'AZURE_AD_TENANT_ID' }
+          if ([string]::IsNullOrWhiteSpace($env:SELLER)) { $missing += 'SELLER_ID' }
+          if ([string]::IsNullOrWhiteSpace($env:CLIENT)) { $missing += 'AZURE_AD_APPLICATION_CLIENT_ID' }
+          if ([string]::IsNullOrWhiteSpace($env:SECRET)) { $missing += 'AZURE_AD_APPLICATION_SECRET' }
+          if ($missing.Count -gt 0) {
+            throw "GitHub Actions Secrets が未設定または空です: $($missing -join ', ').Settings > Secrets and variables > Actions で登録してください。"
+          }
           try {
             $null = Invoke-RestMethod -Method Post -Uri "https://login.microsoftonline.com/$env:TENANT/oauth2/v2.0/token" -Body @{
               grant_type = 'client_credentials'; client_id = $env:CLIENT; client_secret = $env:SECRET
               scope = 'https://api.store.microsoft.com/.default' }
-            Write-Host 'Microsoft accepted the Store key.'
+            Write-Host 'Microsoft Store の認証情報を確認しました。'
           } catch {
-            $e = $_.ErrorDetails.Message | ConvertFrom-Json
-            throw "Microsoft refused the Store key: $($e.error) - $(($e.error_description -split '\r?\n')[0])"
+            $details = $_.ErrorDetails.Message
+            if ($details) {
+              try {
+                $e = $details | ConvertFrom-Json
+                $description = ($e.error_description -split '\r?\n')[0]
+                throw "Microsoft Store 認証に失敗しました: $($e.error) - $description"
+              } catch {
+                if ($_.Exception.Message -like 'Microsoft Store 認証に失敗しました:*') { throw }
+                throw "Microsoft Store 認証に失敗しました。Microsoft Entra ID の応答を解析できませんでした。"
+              }
+            }
+            throw "Microsoft Store 認証に失敗しました: $($_.Exception.Message)"
           }
 
       - name: Partner Center へのサインイン
