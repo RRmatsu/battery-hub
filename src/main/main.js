@@ -634,9 +634,10 @@ ipcMain.handle('settings:set', async (evt, patch) => {
 // Downloads the update in the background (differential via blockmap — not the whole exe)
 // straight from the public GitHub release, then installs it on restart.
 
-autoUpdater.allowDowngrade = true;       // v2.1.24 から v2.1.23 への復旧更新を許可
-// 復旧用ブリッジ版は、GitHubの最新リリース指定に依存せず v2.1.23 を取得する。
-autoUpdater.setFeedURL('https://github.com/RRmatsu/battery-hub/releases/download/v2.1.23/');
+// 通常のGitHubリリース（package.json の publish 設定）から更新を確認する。
+// 固定バージョンの配信先を指定すると、次回起動時に古い版へ戻るため指定しない。
+// 通常更新ではダウングレードを許可しない。
+autoUpdater.allowDowngrade = false;
 autoUpdater.autoDownload = true;           // start downloading as soon as an update is found
 autoUpdater.autoInstallOnAppQuit = true;   // also install silently if the user just quits
 autoUpdater.logger = { info: (m) => logLine('INFO', `updater: ${m}`), warn: (m) => logLine('INFO', `updater: ${m}`), error: (m) => logLine('ERROR', `updater: ${m}`), debug: () => {} };
