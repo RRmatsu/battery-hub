@@ -634,6 +634,7 @@ ipcMain.handle('settings:set', async (evt, patch) => {
 // Downloads the update in the background (differential via blockmap — not the whole exe)
 // straight from the public GitHub release, then installs it on restart.
 
+autoUpdater.allowDowngrade = true;       // v2.1.24 から v2.1.23 への復旧更新を許可
 autoUpdater.autoDownload = true;           // start downloading as soon as an update is found
 autoUpdater.autoInstallOnAppQuit = true;   // also install silently if the user just quits
 autoUpdater.logger = { info: (m) => logLine('INFO', `updater: ${m}`), warn: (m) => logLine('INFO', `updater: ${m}`), error: (m) => logLine('ERROR', `updater: ${m}`), debug: () => {} };
