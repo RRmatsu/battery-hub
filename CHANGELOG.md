@@ -6,6 +6,9 @@ All notable changes to this project are documented here. Versions follow
 
 ## [Unreleased]
 
+### 修正
+- アプリ内更新が古い v2.1.23 に戻る問題を修正。GitHub の通常の最新リリースを参照し、通常更新でのダウングレードを禁止。
+
 ## [2.1.1] - 2026-12-15
 
 ### Added
